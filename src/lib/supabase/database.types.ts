@@ -181,14 +181,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"display_name": string,"id": string,"instrument": string | null,"is_active": boolean,"is_owner": boolean,"updated_at": string
+                    "created_at": string,"display_name": string,"id": string,"instrument": string | null,"is_active": boolean,"is_owner": boolean,"login": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name": string,"id": string,"instrument"?: string | null,"is_active"?: boolean,"is_owner"?: boolean,"updated_at"?: string
+                    "created_at"?: string,"display_name": string,"id": string,"instrument"?: string | null,"is_active"?: boolean,"is_owner"?: boolean,"login"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string,"id"?: string,"instrument"?: string | null,"is_active"?: boolean,"is_owner"?: boolean,"updated_at"?: string
+                    "created_at"?: string,"display_name"?: string,"id"?: string,"instrument"?: string | null,"is_active"?: boolean,"is_owner"?: boolean,"login"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -502,6 +502,9 @@ isOneToOne: false
                            },
 "jt_normalize":
 { Args: { "p": string }; Returns: string
+                           },
+"login_email":
+{ Args: { "p_login": string }; Returns: string
                            },
 "participant_votes":
 { Args: { "p_participant": string,"p_slug": string }; Returns: string[]

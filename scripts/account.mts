@@ -1,5 +1,6 @@
 /**
  * Compte avec identifiant (sans courriel) : création, puis choix du mot de passe plus tard.
+ * Le vrai courriel s'ajoute ensuite depuis /espace/groupe (propriétaire technique).
  *
  *   npm run account -- <identifiant> "<Nom affiché>" [--owner] [--env fichier]
  *   npm run account -- <identifiant>                  (compte existant : change le mot de passe)
@@ -52,9 +53,12 @@ const mustChange = { [MUST_CHANGE_PASSWORD]: true }
 
 const supabase = createClient(url, secret, { auth: { persistSession: false } })
 
+// L'identifiant vit dans profiles.login : le courriel du compte a pu être remplacé par un vrai.
+const { data: known, error: knownError } = await supabase.from('profiles').select('id').eq('login', identifier).maybeSingle()
+if (knownError) fail(`Lecture des profils impossible : ${knownError.message}`)
 const { data: list, error: listError } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 })
 if (listError) fail(`Lecture des comptes impossible : ${listError.message}`)
-const existing = list.users.find((u) => u.email === email)
+const existing = list.users.find((u) => (known ? u.id === known.id : u.email === email))
 
 if (existing) {
   if (displayName || owner) {
@@ -79,7 +83,7 @@ if (error || !data.user) fail(`Création impossible : ${error?.message}`)
 
 const { error: profileError } = await supabase
   .from('profiles')
-  .upsert({ id: data.user.id, display_name: displayName, is_owner: owner, is_active: true })
+  .upsert({ id: data.user.id, display_name: displayName, login: identifier, is_owner: owner, is_active: true })
 if (profileError) fail(`Compte créé, mais profil impossible : ${profileError.message}`)
 
 console.log(`Compte créé : « ${identifier} » — ${displayName}${owner ? ' (propriétaire technique)' : ''} (${url})`)

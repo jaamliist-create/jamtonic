@@ -39,7 +39,7 @@ Les courriels locaux (invitations, mots de passe) arrivent dans Mailpit : http:/
 | `npm test` | Tests unitaires et d'intégration (base locale requise) |
 | `npm run supabase:reset` | Recrée la base locale depuis les migrations |
 | `npm run owner:create` | Crée le propriétaire technique |
-| `npm run account -- <identifiant> "<Nom>" [--owner]` | Crée un compte à identifiant (sans courriel) ; avec `ACCOUNT_PASSWORD`, choisit ou change son mot de passe |
+| `npm run account -- <identifiant> "<Nom>" [--owner]` | Crée un compte à identifiant (sans courriel) ; avec `ACCOUNT_PASSWORD`, choisit ou change son mot de passe. Le propriétaire technique ajoute ensuite le vrai courriel dans `/espace/groupe` (« Mot de passe oublié ? » devient possible, l'identifiant reste valide) |
 | `npm run seed:catalogue` | Charge le catalogue initial (33 tunes), sans doublon ni écrasement |
 | `npm run import:catalogue` | Importe un export CSV du Google Sheets |
 | `npm run assets:generate` | Régénère logo, hero et icônes depuis `assets/originals/` |

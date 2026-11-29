@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { formatDuration, formatTotalDuration, parseDuration } from '@/lib/domain/format'
-import { emailToLogin, LOGIN_DOMAIN, loginToEmail, parseIdentifier } from '@/lib/domain/login'
+import { emailToLogin, LOGIN_DOMAIN, loginToEmail, parseIdentifier, realEmail } from '@/lib/domain/login'
 import { normalize } from '@/lib/domain/normalize'
-import { songSchema, suggestionSchema } from '@/lib/domain/schemas'
+import { memberEmailSchema, songSchema, suggestionSchema } from '@/lib/domain/schemas'
 import { hashNetwork, signParticipant, verifyParticipant } from '@/lib/security/token'
 import { analyse, detectColumns, parseCsv, resolve } from '@/lib/import/catalogue'
 
@@ -152,5 +152,18 @@ describe('connexion par identifiant', () => {
   it("affiche l'identifiant plutôt que le courriel interne", () => {
     expect(emailToLogin(`jamtonic@${LOGIN_DOMAIN}`)).toBe('jamtonic')
     expect(emailToLogin('toi@exemple.com')).toBe('toi@exemple.com')
+  })
+  it('distingue un vrai courriel de l’adresse interne', () => {
+    expect(realEmail('toi@exemple.com')).toBe('toi@exemple.com')
+    expect(realEmail(`florian@${LOGIN_DOMAIN}`)).toBeNull()
+    expect(realEmail(null)).toBeNull()
+  })
+  it("n'accepte qu'un vrai courriel pour un membre, pas le domaine interne", () => {
+    const member_id = '7b0c2f4e-1d3a-4c5b-8e9f-0a1b2c3d4e5f'
+    const ok = memberEmailSchema.safeParse({ member_id, email: ' Toi@Exemple.com ' })
+    expect(ok.success && ok.data.email).toBe('toi@exemple.com')
+    expect(memberEmailSchema.safeParse({ member_id, email: `florian@${LOGIN_DOMAIN}` }).success).toBe(false)
+    expect(memberEmailSchema.safeParse({ member_id, email: 'florian' }).success).toBe(false)
+    expect(memberEmailSchema.safeParse({ member_id: 'x', email: 'toi@exemple.com' }).success).toBe(false)
   })
 })

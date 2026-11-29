@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { inviteMember, setMemberActive, updateProfile } from '@/lib/actions/members'
+import { inviteMember, setMemberActive, setMemberEmail, updateProfile } from '@/lib/actions/members'
 import { FormMessage, SubmitButton, useActionForm } from '@/components/ui/form'
 
 export function ProfileForm({ displayName, instrument }: { displayName: string; instrument: string }) {
@@ -43,6 +43,48 @@ export function InviteForm() {
         <input name="display_name" required maxLength={60} placeholder="Prénom" aria-label="Prénom" className="field" />
         <input name="email" type="email" required placeholder="Courriel" aria-label="Courriel" className="field" />
         <SubmitButton pending={pending}>Inviter</SubmitButton>
+      </div>
+      <FormMessage state={state} />
+    </form>
+  )
+}
+
+/** Propriétaire technique : pose ou change le courriel réel d'un membre. */
+export function MemberEmailForm({ memberId, email }: { memberId: string; email: string | null }) {
+  const { state, onSubmit, pending } = useActionForm(setMemberEmail, null)
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (state?.ok) setOpen(false)
+  }, [state])
+
+  if (!open) {
+    return (
+      <>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOpen(true)}>
+          {email ? 'Changer le courriel' : 'Ajouter un courriel'}
+        </button>
+        {state?.ok ? <FormMessage state={state} /> : null}
+      </>
+    )
+  }
+  return (
+    <form onSubmit={onSubmit} className="basis-full space-y-2">
+      <input type="hidden" name="member_id" value={memberId} />
+      <div className="grid gap-3 md:grid-cols-[1fr_auto_auto]">
+        <input
+          name="email"
+          type="email"
+          required
+          autoFocus
+          defaultValue={email ?? ''}
+          placeholder="Courriel"
+          aria-label="Courriel"
+          className="field"
+        />
+        <SubmitButton pending={pending} className="btn btn-secondary">Enregistrer</SubmitButton>
+        <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>
+          Annuler
+        </button>
       </div>
       <FormMessage state={state} />
     </form>

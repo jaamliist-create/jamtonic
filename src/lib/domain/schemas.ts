@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { clean } from './normalize'
 import { parseDuration } from './format'
+import { LOGIN_DOMAIN } from './login'
 import { LEARNING_PRIORITIES, SESSION_STATUSES, SONG_STATUSES } from './types'
 
 const text = (max: number) =>
@@ -108,9 +109,14 @@ export const suggestionSchema = z.object({ title: text(120), artist: text(120) }
 
 export const profileSchema = z.object({ display_name: text(60), instrument: optionalText(60) })
 
-export const inviteSchema = z.object({
-  email: z.string().trim().toLowerCase().pipe(z.email('Courriel invalide')),
-  display_name: text(60),
+const email = z.string().trim().toLowerCase().pipe(z.email('Courriel invalide'))
+
+export const inviteSchema = z.object({ email, display_name: text(60) })
+
+/** Courriel réel d'un membre : le domaine interne des identifiants ne reçoit rien. */
+export const memberEmailSchema = z.object({
+  member_id: z.uuid('Membre introuvable.'),
+  email: email.refine((v) => !v.endsWith(`@${LOGIN_DOMAIN}`), 'Courriel invalide'),
 })
 
 export const passwordSchema = z

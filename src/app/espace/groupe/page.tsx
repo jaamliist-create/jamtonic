@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
-import { InviteForm, MemberAccessButton, ProfileForm } from '@/components/espace/group-forms'
+import { InviteForm, MemberAccessButton, MemberEmailForm, ProfileForm } from '@/components/espace/group-forms'
 import { PageHeader } from '@/components/espace/page-header'
-import { emailToLogin } from '@/lib/domain/login'
+import { emailToLogin, realEmail } from '@/lib/domain/login'
 import { requireMember } from '@/lib/security/member'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
@@ -21,6 +21,7 @@ export default async function GroupPage() {
     instrument: string | null
     is_owner: boolean
     is_active: boolean
+    login?: string | null
     email?: string
     pending?: boolean
   }[]
@@ -28,7 +29,7 @@ export default async function GroupPage() {
   if (isOwner) {
     const admin = createAdminClient()
     const [{ data: profiles }, { data: users }] = await Promise.all([
-      admin.from('profiles').select('id, display_name, instrument, is_owner, is_active').order('display_name'),
+      admin.from('profiles').select('id, display_name, instrument, is_owner, is_active, login').order('display_name'),
       admin.auth.admin.listUsers({ perPage: 200 }),
     ])
     const byId = new Map((users?.users ?? []).map((u) => [u.id, u]))
@@ -54,7 +55,7 @@ export default async function GroupPage() {
           Mon profil
         </h2>
         <ProfileForm displayName={member.profile.display_name} instrument={member.profile.instrument ?? ''} />
-        <p className="mt-3 text-xs text-muted">Connecté avec {member.email ? emailToLogin(member.email) : null}</p>
+        <p className="mt-3 text-xs text-muted">Connecté avec {member.profile.login ?? (member.email ? emailToLogin(member.email) : null)}</p>
       </section>
 
       <section className="card mb-6 p-5" aria-labelledby="membres">
@@ -70,11 +71,16 @@ export default async function GroupPage() {
                   {m.id === member.userId ? <span className="font-normal text-muted"> (toi)</span> : null}
                 </p>
                 <p className="truncate text-sm text-muted">
-                  {[m.instrument, m.email ? emailToLogin(m.email) : null].filter(Boolean).join(' · ') || '—'}
+                  {[m.instrument, m.login ?? (m.email ? emailToLogin(m.email) : null), m.login ? realEmail(m.email) : null]
+                    .filter(Boolean)
+                    .join(' · ') || '—'}
                 </p>
               </div>
               {m.pending ? <span className="chip">Invitation en attente</span> : null}
               {!m.is_active ? <span className="chip border-danger/50 text-danger">Désactivé</span> : null}
+              {isOwner ? (
+                <MemberEmailForm memberId={m.id} email={realEmail(m.email)} />
+              ) : null}
               {isOwner && m.id !== member.userId ? <MemberAccessButton memberId={m.id} active={m.is_active} /> : null}
             </li>
           ))}

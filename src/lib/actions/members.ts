@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { memberOrNull, NOT_MEMBER } from '@/lib/security/member'
 import { env } from '@/lib/env'
-import { firstError, inviteSchema, profileSchema, uuidSchema } from '@/lib/domain/schemas'
+import { firstError, inviteSchema, memberEmailSchema, profileSchema, uuidSchema } from '@/lib/domain/schemas'
 import type { ActionResult } from '@/lib/domain/types'
 
 const OWNER_ONLY = { ok: false as const, error: 'Réservé au propriétaire technique.' }
@@ -68,6 +68,45 @@ export async function inviteMember(
 
   revalidatePath('/espace/groupe')
   return { ok: true, message: `Invitation envoyée à ${parsed.data.email}.` }
+}
+
+/**
+ * Courriel réel d'un membre, posé par le propriétaire technique. Il remplace l'adresse
+ * du compte : « Mot de passe oublié ? » devient possible. Un compte créé avec un
+ * identifiant garde celui-ci (`profiles.login`) et peut se connecter des deux façons.
+ */
+export async function setMemberEmail(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  const member = await memberOrNull()
+  if (!member) return NOT_MEMBER
+  if (!member.profile.is_owner) return OWNER_ONLY
+
+  const parsed = memberEmailSchema.safeParse({
+    member_id: formData.get('member_id'),
+    email: formData.get('email'),
+  })
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) }
+
+  const admin = createAdminClient()
+  const { data: profile } = await admin.from('profiles').select('id').eq('id', parsed.data.member_id).maybeSingle()
+  if (!profile) return { ok: false, error: 'Membre introuvable.' }
+
+  // Saisi par le propriétaire : pas de courriel de confirmation à attendre.
+  const { error } = await admin.auth.admin.updateUserById(parsed.data.member_id, {
+    email: parsed.data.email,
+    email_confirm: true,
+  })
+  if (error) {
+    const exists = error.code === 'email_exists' || error.message.toLowerCase().includes('already')
+    return {
+      ok: false,
+      error: exists ? 'Ce courriel a déjà un compte.' : `Courriel refusé : ${error.message}`,
+    }
+  }
+  revalidatePath('/espace/groupe')
+  return { ok: true, message: 'Courriel enregistré.' }
 }
 
 export async function setMemberActive(memberId: string, active: boolean): Promise<ActionResult> {

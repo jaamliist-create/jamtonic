@@ -20,8 +20,13 @@ export async function signIn(_prev: ActionResult | null, formData: FormData): Pr
   if (!login || !password) return { ok: false, error: 'Identifiant et mot de passe requis.' }
 
   const INCORRECT = { ok: false as const, error: 'Identifiant ou mot de passe incorrect.' }
-  const email = loginToEmail(login)
+  let email = loginToEmail(login)
   if (!email) return INCORRECT
+  if (!login.includes('@')) {
+    // Identifiant : le compte peut avoir reçu depuis un vrai courriel (profiles.login fait le lien).
+    const { data } = await createAdminClient().rpc('login_email', { p_login: login })
+    if (data) email = data
+  }
 
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithPassword({ email, password })
