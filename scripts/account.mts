@@ -44,8 +44,8 @@ const secret = process.env.SUPABASE_SECRET_KEY
 if (!url || !secret) fail(`NEXT_PUBLIC_SUPABASE_URL et SUPABASE_SECRET_KEY requis dans ${envFile}`)
 
 const chosen = process.env.ACCOUNT_PASSWORD
-if (chosen !== undefined && (chosen.length < 10 || chosen.length > 72)) {
-  fail('ACCOUNT_PASSWORD : entre 10 et 72 caractères.')
+if (chosen !== undefined && (chosen.length < 8 || chosen.length > 72)) {
+  fail('ACCOUNT_PASSWORD : entre 8 et 72 caractères.')
 }
 
 // Un mot de passe posé ici est transmis au membre : il devra le remplacer à sa prochaine connexion.

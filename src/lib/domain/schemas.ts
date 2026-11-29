@@ -121,7 +121,7 @@ export const memberEmailSchema = z.object({
 
 export const passwordSchema = z
   .string()
-  .min(10, 'Au moins 10 caractères')
+  .min(8, 'Au moins 8 caractères')
   .max(72, 'Maximum 72 caractères')
 
 export const uuidSchema = z.uuid()

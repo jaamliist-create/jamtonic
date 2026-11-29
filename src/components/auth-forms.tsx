@@ -76,14 +76,14 @@ export function PasswordForm() {
     <form onSubmit={onSubmit} className="space-y-4">
       <div>
         <label className="label" htmlFor="password">
-          Nouveau mot de passe (10 caractères ou plus)
+          Nouveau mot de passe (8 caractères ou plus)
         </label>
         <input
           id="password"
           name="password"
           type="password"
           autoComplete="new-password"
-          minLength={10}
+          minLength={8}
           required
           className="field"
         />
@@ -97,7 +97,7 @@ export function PasswordForm() {
           name="confirm"
           type="password"
           autoComplete="new-password"
-          minLength={10}
+          minLength={8}
           required
           className="field"
         />
