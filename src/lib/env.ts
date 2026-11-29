@@ -16,6 +16,10 @@ export const env = {
   get siteUrl() {
     return (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, '')
   },
+  /** Faux sur les aperçus Vercel : seuls la production et le poste local sont indexables. */
+  get indexable() {
+    return !process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production'
+  },
 }
 
 /** Liens affichés seulement s'ils sont configurés. Rien n'est inventé. */

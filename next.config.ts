@@ -15,6 +15,10 @@ const nextConfig: NextConfig = {
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
         ],
       },
+      // Espace privé et parcours de connexion : jamais dans les moteurs de recherche.
+      ...['/espace/:path*', '/auth/:path*', '/connexion', '/definir-mot-de-passe', '/mot-de-passe-oublie'].map(
+        (source) => ({ source, headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }),
+      ),
     ]
   },
 }

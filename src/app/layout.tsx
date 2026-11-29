@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Barlow_Condensed, DM_Sans } from 'next/font/google'
 import { env } from '@/lib/env'
 import { SUBTITLE } from '@/lib/domain/copy'
+import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_TITLE } from '@/lib/domain/seo'
 import './globals.css'
 
 const display = Barlow_Condensed({
@@ -20,17 +21,36 @@ const body = DM_Sans({
 
 export const metadata: Metadata = {
   metadataBase: new URL(env.siteUrl),
-  title: { default: 'JamTonic — On jamme. Vous choisissez.', template: '%s · JamTonic' },
-  description: SUBTITLE,
-  applicationName: 'JamTonic',
-  appleWebApp: { capable: true, title: 'JamTonic', statusBarStyle: 'black-translucent' },
+  title: { default: SITE_TITLE, template: `%s · ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: SITE_KEYWORDS,
+  category: 'music',
+  authors: [{ name: SITE_NAME, url: env.siteUrl }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: 'black-translucent' },
   icons: { apple: '/icons/apple-touch-icon.png' },
+  // L'image de partage vient de src/app/opengraph-image.png (1200 × 630).
   openGraph: {
-    title: 'JamTonic — On jamme. Vous choisissez.',
+    title: SITE_TITLE,
     description: SUBTITLE,
+    siteName: SITE_NAME,
     locale: 'fr_CA',
     type: 'website',
-    images: ['/brand/hero-bar.webp'],
+  },
+  twitter: { card: 'summary_large_image', title: SITE_TITLE, description: SUBTITLE },
+  robots: env.indexable
+    ? {
+        index: true,
+        follow: true,
+        googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 },
+      }
+    : { index: false, follow: false },
+  // Facultatif : codes de validation Google Search Console et Bing Webmaster Tools.
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    other: process.env.BING_SITE_VERIFICATION ? { 'msvalidate.01': process.env.BING_SITE_VERIFICATION } : undefined,
   },
 }
 

@@ -11,3 +11,5 @@ supabase/.temp
 supabase/.branches
 import/*.csv
 import/rapport-*.json
+
+.vercel

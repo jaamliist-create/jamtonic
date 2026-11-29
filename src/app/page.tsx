@@ -6,6 +6,16 @@ import { Repertoire } from '@/components/public/repertoire'
 import { SuggestForm } from '@/components/public/suggest-form'
 import { getPublicConcerts, getPublicSongs } from '@/lib/data/public'
 import { formatDay, formatTime } from '@/lib/domain/format'
+import { HOME_TITLE, SITE_DESCRIPTION, homeJsonLd, pageMetadata } from '@/lib/domain/seo'
+import { env, site } from '@/lib/env'
+import { JsonLd } from '@/components/public/json-ld'
+
+export const metadata = pageMetadata({
+  path: '/',
+  title: HOME_TITLE,
+  description: SITE_DESCRIPTION,
+  absoluteTitle: true,
+})
 
 // Toujours à jour : une tune qui quitte « Maîtrisé » disparaît au chargement suivant.
 export const dynamic = 'force-dynamic'
@@ -46,6 +56,14 @@ export default async function HomePage() {
 
   return (
     <>
+      <JsonLd
+        data={homeJsonLd({
+          siteUrl: env.siteUrl,
+          socials: site.socials.map((s) => s.url),
+          songs,
+          concerts,
+        })}
+      />
       <main>
         <Hero voteLive={live} />
 

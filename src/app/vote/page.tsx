@@ -4,8 +4,14 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getPublicConcerts } from '@/lib/data/public'
 import { formatDay } from '@/lib/domain/format'
+import { pageMetadata } from '@/lib/domain/seo'
 
-export const metadata: Metadata = { title: 'Vote pour tes préférées' }
+export const metadata: Metadata = pageMetadata({
+  path: '/vote',
+  title: 'Vote pour tes préférées',
+  description:
+    'Pendant nos concerts, vote pour les tunes que tu veux entendre. Sur place, scanne le QR code affiché dans la salle.',
+})
 export const dynamic = 'force-dynamic'
 
 /** Aiguillage : une seule soirée en cours → on y va directement. */

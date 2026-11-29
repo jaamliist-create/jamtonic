@@ -1,9 +1,15 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Footer } from '@/components/public/footer'
+import { pageMetadata } from '@/lib/domain/seo'
 import { site } from '@/lib/env'
 
-export const metadata: Metadata = { title: 'Confidentialité' }
+export const metadata: Metadata = pageMetadata({
+  path: '/confidentialite',
+  title: 'Confidentialité',
+  description:
+    'JamTonic collecte le strict minimum pour que les votes et les propositions fonctionnent : aucun compte, aucun nom, aucun courriel.',
+})
 
 export default function ConfidentialitePage() {
   return (
