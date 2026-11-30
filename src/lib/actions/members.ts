@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { memberOrNull, NOT_MEMBER } from '@/lib/security/member'
-import { env } from '@/lib/env'
+import { sendAccountLink } from '@/lib/email/account'
 import { firstError, inviteSchema, memberEmailSchema, profileSchema, uuidSchema } from '@/lib/domain/schemas'
 import type { ActionResult } from '@/lib/domain/types'
 
@@ -50,20 +50,13 @@ export async function inviteMember(
   })
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) }
 
-  const admin = createAdminClient()
-  const { data, error } = await admin.auth.admin.inviteUserByEmail(parsed.data.email, {
-    redirectTo: `${env.siteUrl}/auth/confirm?next=/definir-mot-de-passe`,
-  })
-  if (error || !data.user) {
-    const exists = error?.message.toLowerCase().includes('already')
-    return {
-      ok: false,
-      error: exists ? 'Ce courriel a déjà un compte.' : `Invitation impossible : ${error?.message}`,
-    }
-  }
-  const { error: profileError } = await admin
+  const invited = await sendAccountLink('invite', parsed.data.email)
+  if (invited.status === 'exists') return { ok: false, error: 'Ce courriel a déjà un compte.' }
+  if (invited.status !== 'sent') return { ok: false, error: `Invitation impossible : ${invited.error}` }
+
+  const { error: profileError } = await createAdminClient()
     .from('profiles')
-    .upsert({ id: data.user.id, display_name: parsed.data.display_name })
+    .upsert({ id: invited.userId, display_name: parsed.data.display_name })
   if (profileError) return { ok: false, error: profileError.message }
 
   revalidatePath('/espace/groupe')

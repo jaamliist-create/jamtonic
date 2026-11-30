@@ -158,3 +158,24 @@ export function suggestionAlertEmail(opts: {
   ].join('\n')
   return { subject: 'Nouvelle suggestion du public', html, text }
 }
+
+/** Lien de compte d'un membre : invitation ou nouveau mot de passe. */
+export function accountLinkEmail(kind: 'invite' | 'recovery', url: string): EmailContent {
+  const copy =
+    kind === 'invite'
+      ? {
+          subject: 'Bienvenue dans l’espace JamTonic',
+          intro: 'Tu as été invité à rejoindre l’espace privé du band.',
+          label: 'Choisir mon mot de passe',
+          ignore: 'Si tu n’attendais pas ce courriel, ignore-le.',
+        }
+      : {
+          subject: 'Nouveau mot de passe JamTonic',
+          intro: 'Clique sur le lien pour choisir un nouveau mot de passe.',
+          label: 'Choisir un nouveau mot de passe',
+          ignore: 'Si tu n’as rien demandé, ignore ce courriel.',
+        }
+  const html = layout(paragraph(escapeHtml(copy.intro)) + button(url, copy.label), escapeHtml(copy.ignore))
+  const text = [copy.intro, '', `${copy.label} : ${url}`, '', `--\n${copy.ignore}`].join('\n')
+  return { subject: copy.subject, html, text }
+}

@@ -1,9 +1,36 @@
 'use client'
 
-import { useEffect } from 'react'
-import { adoptEmailSession } from '@/lib/actions/auth'
+import { useEffect, useState } from 'react'
+import { adoptEmailSession, verifyEmailLink } from '@/lib/actions/auth'
 
 const INVALID = '/connexion?erreur=lien'
+
+/**
+ * Lien de nos courriels : le jeton n'est échangé qu'au clic sur le bouton
+ * (une simple visite, par exemple d'un antipourriel, ne le consomme pas).
+ */
+export function EmailLinkButton({ tokenHash, type, next }: { tokenHash: string; type: string; next: string }) {
+  const [busy, setBusy] = useState(false)
+
+  function open() {
+    setBusy(true)
+    verifyEmailLink(tokenHash, type)
+      .then((ok) => window.location.replace(ok ? next : INVALID))
+      .catch(() => window.location.replace(INVALID))
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={open}
+      disabled={busy}
+      className="btn btn-primary min-h-11 w-full text-base"
+      data-testid="email-link-continue"
+    >
+      {busy ? 'Un instant…' : 'Continuer'}
+    </button>
+  )
+}
 
 /**
  * Lit les jetons laissés dans le fragment de l'adresse par un lien de courriel,

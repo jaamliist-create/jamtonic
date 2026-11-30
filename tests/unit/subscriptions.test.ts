@@ -116,3 +116,15 @@ describe('gabarits de courriel', () => {
     }
   })
 })
+
+describe('liens de compte', () => {
+  it('invitation et nouveau mot de passe portent le lien, en clair et en HTML', async () => {
+    const { accountLinkEmail } = await import('@/lib/email/templates')
+    const url = 'https://exemple.test/auth/lien?token_hash=abc&type=invite'
+    const invite = accountLinkEmail('invite', url)
+    expect(invite.subject).toContain('Bienvenue')
+    expect(invite.text).toContain(url)
+    expect(invite.html).toContain('token_hash=abc&amp;type=invite')
+    expect(accountLinkEmail('recovery', url).subject).toContain('mot de passe')
+  })
+})

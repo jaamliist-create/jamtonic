@@ -2,10 +2,13 @@
 
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { env } from '@/lib/env'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { loginToEmail, MUST_CHANGE_PASSWORD } from '@/lib/domain/login'
-import { passwordSchema } from '@/lib/domain/schemas'
+import { passwordSchema, subscriberEmailSchema } from '@/lib/domain/schemas'
+import { sendAccountLink } from '@/lib/email/account'
+import { networkKey, secret } from '@/lib/security/participant'
+import { allow, LIMITS } from '@/lib/security/rate-limit'
+import { hashEmail } from '@/lib/security/token'
 import type { ActionResult } from '@/lib/domain/types'
 
 /** N'accepte qu'un chemin interne (évite les redirections ouvertes). */
@@ -49,6 +52,20 @@ export async function adoptEmailSession(accessToken: string, refreshToken: strin
   return !error && Boolean(data.session)
 }
 
+/**
+ * Lien de courriel (invitation, nouveau mot de passe) : le jeton n'est échangé qu'au clic
+ * sur le bouton, jamais par une simple visite — un antipourriel qui précharge le lien
+ * ne le consomme donc pas.
+ */
+export async function verifyEmailLink(tokenHash: string, type: string): Promise<boolean> {
+  if (typeof tokenHash !== 'string' || !/^[A-Za-z0-9_-]{16,128}$/.test(tokenHash)) return false
+  if (type !== 'invite' && type !== 'recovery') return false
+  if (!(await allow('account-link:net', await networkKey(), LIMITS.accountLinkByNetwork))) return false
+  const supabase = await createClient()
+  const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash })
+  return !error
+}
+
 export async function signOut(): Promise<void> {
   const supabase = await createClient()
   await supabase.auth.signOut()
@@ -61,12 +78,20 @@ export async function requestPasswordReset(
 ): Promise<ActionResult> {
   const email = String(formData.get('email') ?? '').trim()
   if (!email) return { ok: false, error: 'Courriel requis.' }
-  const supabase = await createClient()
-  await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${env.siteUrl}/auth/confirm?next=/definir-mot-de-passe`,
-  })
+  const SENT = { ok: true as const, message: 'Si ce courriel est celui d’un membre, un lien vient de partir.' }
+  const parsed = subscriberEmailSchema.safeParse(email)
+  // Même réponse pour une adresse mal formée : on ne révèle rien.
+  if (!parsed.success) return SENT
+  const net = await networkKey()
+  if (
+    !(await allow('reset:net', net, LIMITS.passwordResetByNetwork)) ||
+    !(await allow('reset:email', hashEmail(parsed.data, secret()), LIMITS.passwordResetByEmail))
+  ) {
+    return { ok: false, error: 'Wô, pas si vite ! Réessaie dans quelques minutes.' }
+  }
+  await sendAccountLink('recovery', parsed.data)
   // Même réponse que le compte existe ou non.
-  return { ok: true, message: 'Si ce courriel est celui d’un membre, un lien vient de partir.' }
+  return SENT
 }
 
 export async function setPassword(

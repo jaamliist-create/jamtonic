@@ -42,4 +42,8 @@ export const LIMITS = {
   subscriptionLinkByNetwork: { max: 60, window: 600 },
   // Alerte du band : au plus un courriel par demi-heure, même un soir de concert.
   suggestionAlert: { max: 1, window: 1800 },
+  // Mot de passe oublié : personne ne peut inonder la boîte d'un membre.
+  passwordResetByNetwork: { max: 10, window: 3600 },
+  passwordResetByEmail: { max: 3, window: 3600 },
+  accountLinkByNetwork: { max: 30, window: 600 },
 } as const

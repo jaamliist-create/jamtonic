@@ -174,8 +174,8 @@ Rien n'a été créé à distance. Étapes à faire avec les accès Supabase et 
    ```
 2. **Authentication > Sign In / Providers** : désactiver « Allow new users to sign up ». Longueur minimale du mot de passe : 10.
 3. **Authentication > URL Configuration** : Site URL = l'URL de production ; ajouter `https://<domaine>/**` aux Redirect URLs.
-4. **Authentication > Emails** : coller `supabase/templates/invite.html` (Invite user) et `supabase/templates/recovery.html` (Reset password). Les liens doivent pointer vers `/auth/confirm?token_hash=…`.
-5. **SMTP** : le service de courriel intégré de Supabase est très limité et n'écrit qu'aux membres de l'organisation. Configurer un SMTP personnalisé avant d'inviter les musiciens.
+4. **Authentication > Emails** : facultatif. Avec Resend configuré (section 3), les invitations et « Mot de passe oublié » partent du site lui-même (`src/lib/email/account.ts`) vers la page à bouton `/auth/lien`. Les gabarits `supabase/templates/*.html` ne servent qu’en repli, sans Resend.
+5. **SMTP** : inutile avec Resend. Sans Resend, le service de courriel intégré de Supabase est très limité : configurer alors un SMTP personnalisé avant d’inviter les musiciens.
 6. Créer le propriétaire :
    ```bash
    npm run owner:create -- <courriel> "<Prénom>" .env.production.local
@@ -210,7 +210,7 @@ Resend achemine tous les courriels ; la liste des abonnés reste dans la base du
    | `EMAIL_REPLY_TO` | facultatif, adresse des réponses |
    | `EMAIL_POSTAL_ADDRESS` | adresse postale du band, affichée au bas des courriels aux abonnés |
 
-3. Dans Supabase > Authentication > SMTP Settings, activer le SMTP personnalisé avec les identifiants Resend (hôte `smtp.resend.com`, utilisateur `resend`, mot de passe = la clé d'API) : les invitations et « Mot de passe oublié » partent alors vers n'importe quelle adresse.
+3. Rien à régler dans Supabase pour les courriels de compte : le site demande le jeton à Supabase (`generateLink`) et envoie lui-même l’invitation ou le lien de nouveau mot de passe par Resend.
 
 Sans `RESEND_API_KEY` et `EMAIL_FROM`, aucun courriel ne part. Sans `EMAIL_POSTAL_ADDRESS`, les alertes internes partent mais rien ne part vers les abonnés (la case d'abonnement et le bouton d'annonce restent masqués ou désactivés) : la loi anti-pourriel exige cette adresse dans chaque message.
 
