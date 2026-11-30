@@ -55,7 +55,7 @@ function SectionTitle({ id, kicker, children }: { id: string; kicker: string; ch
 
 export default async function HomePage() {
   const [songs, concerts] = await Promise.all([getPublicSongs(), getPublicConcerts()])
-  const live = concerts.some((c) => c.status === 'active' && c.voting_open)
+  const live = concerts.some((c) => c.status === 'active')
   const canSubscribe = subscriberEmailConfigured()
 
   return (
@@ -69,7 +69,7 @@ export default async function HomePage() {
         })}
       />
       <main>
-        <Hero voteLive={live} />
+        <Hero sessionLive={live} />
 
         <section id="univers" aria-labelledby="univers-titre" className="scroll-mt-6 px-5 py-20">
           <div className="mx-auto max-w-6xl">

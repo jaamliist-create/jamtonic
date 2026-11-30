@@ -30,7 +30,15 @@ export const metadata: Metadata = {
   creator: SITE_NAME,
   publisher: SITE_NAME,
   appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: 'black-translucent' },
-  icons: { apple: '/icons/apple-touch-icon.png' },
+  // Déclarées ici : dès que « icons » est défini, les fichiers icon.png et favicon.ico
+  // de src/app ne sont plus annoncés automatiquement.
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '48x48' },
+      { url: '/icon.png', type: 'image/png', sizes: '96x96' },
+    ],
+    apple: '/icons/apple-touch-icon.png',
+  },
   // L'image de partage vient de src/app/opengraph-image.png (1200 × 630).
   openGraph: {
     title: SITE_TITLE,

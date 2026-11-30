@@ -14,7 +14,8 @@ const BUBBLES = [
   { left: '93%', size: 8, duration: 20, delay: 11, drift: -14 },
 ]
 
-export function Hero({ voteLive }: { voteLive: boolean }) {
+/** `sessionLive` : une session est en cours. Sans elle, le bouton de vote n'est pas affiché. */
+export function Hero({ sessionLive }: { sessionLive: boolean }) {
   return (
     <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden">
       {/* Fond fourni : guitare à gauche, cocktail à droite, centre dégagé pour le texte. */}
@@ -73,10 +74,12 @@ export function Hero({ voteLive }: { voteLive: boolean }) {
           <Link href="#repertoire" className="btn btn-primary px-7 text-base">
             Découvre nos tunes
           </Link>
-          <Link href="/vote" className="btn btn-secondary px-7 text-base">
-            {voteLive ? <span className="size-2.5 animate-pulse rounded-full bg-lime" aria-hidden /> : null}
-            Vote pour tes préférées
-          </Link>
+          {sessionLive ? (
+            <Link href="/vote" className="btn btn-secondary px-7 text-base" data-testid="hero-vote">
+              <span className="size-2.5 animate-pulse rounded-full bg-lime" aria-hidden />
+              Vote pour la session de ce soir
+            </Link>
+          ) : null}
           <Link href="#propose" className="btn btn-secondary px-7 text-base">
             Propose une tune
           </Link>
