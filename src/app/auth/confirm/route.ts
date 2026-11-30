@@ -24,6 +24,18 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(url)
     }
   }
+
+  // Gabarit de courriel par défaut de Supabase : le lien passe par leur serveur,
+  // qui renvoie ici avec un code à échanger (au lieu du jeton haché de nos gabarits).
+  const code = searchParams.get('code')
+  if (code) {
+    const supabase = await createClient()
+    const { error } = await supabase.auth.exchangeCodeForSession(code)
+    if (!error) {
+      url.pathname = next
+      return NextResponse.redirect(url)
+    }
+  }
   url.pathname = '/connexion'
   url.search = '?erreur=lien'
   return NextResponse.redirect(url)
