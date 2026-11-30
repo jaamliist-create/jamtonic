@@ -34,6 +34,21 @@ export async function signIn(_prev: ActionResult | null, formData: FormData): Pr
   redirect(safeNext(formData.get('next')))
 }
 
+/**
+ * Ouvre la session à partir des jetons qu'un lien de courriel a laissés dans le fragment
+ * de l'adresse. Supabase les vérifie : des jetons forgés ou expirés sont refusés.
+ */
+export async function adoptEmailSession(accessToken: string, refreshToken: string): Promise<boolean> {
+  if (typeof accessToken !== 'string' || typeof refreshToken !== 'string') return false
+  if (!accessToken || !refreshToken || accessToken.length > 4096 || refreshToken.length > 512) return false
+  const supabase = await createClient()
+  const { data, error } = await supabase.auth.setSession({
+    access_token: accessToken,
+    refresh_token: refreshToken,
+  })
+  return !error && Boolean(data.session)
+}
+
 export async function signOut(): Promise<void> {
   const supabase = await createClient()
   await supabase.auth.signOut()

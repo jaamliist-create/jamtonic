@@ -36,6 +36,16 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(url)
     }
   }
+
+  // Invitation envoyée avec le gabarit par défaut : la session arrive dans le fragment
+  // de l'adresse (#access_token=…), que le serveur ne reçoit jamais. Le navigateur le
+  // conserve à travers la redirection ; la page /auth/lien le lit et ouvre la session.
+  if (!tokenHash && !code && !searchParams.has('error')) {
+    url.pathname = '/auth/lien'
+    url.search = `?next=${encodeURIComponent(next)}`
+    return NextResponse.redirect(url)
+  }
+
   url.pathname = '/connexion'
   url.search = '?erreur=lien'
   return NextResponse.redirect(url)
