@@ -11,7 +11,7 @@ import { hashNetwork, signParticipant, verifyParticipant } from './token'
  */
 const COOKIE = 'jt_p'
 
-function secret(): string {
+export function secret(): string {
   const s = process.env.JT_SECRET
   if (!s || s.length < 32) throw new Error('JT_SECRET manquant ou trop court (voir .env.example)')
   return s

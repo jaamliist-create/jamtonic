@@ -62,6 +62,7 @@ export default async function SessionsPage() {
             session={{
               name: '',
               venue: '',
+              address: '',
               starts_on: todayIso(),
               starts_at: '',
               listed: true,

@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { SuggestForm } from '@/components/public/suggest-form'
+import { subscriberEmailConfigured } from '@/lib/email/resend'
 import { VoteList } from '@/components/public/vote-list'
 import { getMyVotes, getPublicSession, getPublicSessionSongs } from '@/lib/data/public'
 import { formatDay, formatTime } from '@/lib/domain/format'
@@ -41,6 +42,7 @@ export default async function SessionPublicPage({ params }: { params: Promise<{ 
             {session.starts_at ? ` · ${formatTime(session.starts_at)}` : ''}
             {session.venue ? ` · ${session.venue}` : ''}
           </p>
+          {session.address ? <p className="mt-1 text-sm text-muted">{session.address}</p> : null}
         </header>
 
         <div className="mt-6">
@@ -96,7 +98,7 @@ export default async function SessionPublicPage({ params }: { params: Promise<{ 
               Il en manque une ?
             </h2>
             <p className="mb-4 mt-1 text-sm text-cream/85">Propose une tune qu’on devrait apprendre.</p>
-            <SuggestForm slug={slug} />
+            <SuggestForm slug={slug} canSubscribe={subscriberEmailConfigured()} />
           </section>
         ) : null}
 

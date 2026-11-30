@@ -133,3 +133,141 @@ Invariants :
 - Éditeur musical (tablatures, grilles d'accords structurées), fichiers joints.
 - Rôles différenciés entre musiciens (seul le propriétaire technique gère les accès).
 - Biographies, photos, coordonnées et réseaux sociaux : à fournir par le band, rien n'est inventé.
+
+---
+
+# Concept — Rester en lien : abonnés, annonces de concert et alertes du band
+
+Date : 2026-11-30
+Status: Validated (Florian a accepté d'avance toutes les recommandations le 2026-11-30)
+
+Ce concept s'ajoute au concept de la V1 ci-dessus. Il lève une ligne de son « Hors scope » (notifications) et nuance sa décision 3 : le vote et la suggestion restent anonymes ; le courriel n'est demandé que si le spectateur choisit de s'abonner.
+
+## Le vrai problème
+
+> Après la soirée, le lien avec le public se coupe : Alex a voté, proposé une tune, adoré le show,
+> et il n'entendra plus jamais parler de JamTonic à moins de retomber dessus par hasard.
+> De l'autre côté, une suggestion du public dort dans l'espace jusqu'à ce qu'un musicien pense à aller voir.
+
+**Qui** : le spectateur conquis (Alex), le manager du band (Florian, propriétaire technique), et les musiciens.
+
+**Quand** :
+- *Spectateur* — au moment précis où il vient de proposer une tune : c'est là qu'il est le plus engagé.
+- *Manager* — le jour où une date de concert est confirmée : « comment je le dis au monde qui nous a aimés ? ». Plus tard : « qui sont nos fans, combien, venus par quel concert ? ».
+- *Musicien* — entre deux répétitions : « quelqu'un a proposé quelque chose ? ».
+
+**Frustration** : aucun moyen de recontacter le public, aucune mémoire de qui veut des nouvelles, et des suggestions qu'on découvre en retard.
+
+## Le concept proposé
+
+*Côté public.* Alex vient de proposer une tune. Sous le formulaire, une case : « Tiens-moi au courant des prochains concerts ». Il la coche, un champ courriel apparaît, il l'écrit. Il reçoit un courriel « Confirme ton abonnement » : un tap, c'est fait. Il n'a pas créé de compte, et son vote reste anonyme. Le même petit formulaire existe dans « Prochains concerts » sur l'accueil — là où quelqu'un qui ne voit aucune date a justement envie d'être averti.
+
+Trois semaines plus tard, il reçoit un courriel court : le nom du concert, la date, l'heure, le lieu, un bouton vers la page de la soirée. En bas, « Me désabonner » : un tap, sans connexion, effet immédiat.
+
+*Côté band.* Florian crée la session du concert, la passe à « Programmée ». Sur la page de la session, un bouton : **« Notifier les abonnés »**. Il voit à combien de personnes ça partira et un aperçu du courriel, confirme, c'est envoyé. Rien ne part jamais tout seul : ni à la création, ni à l'approche de la date, ni en rappel. S'il reclique plus tard, seuls les abonnés arrivés depuis reçoivent l'annonce — personne ne la reçoit deux fois.
+
+Dans « Groupe », Florian (propriétaire) voit ses abonnés : combien, depuis quand, venus de l'accueil ou de quelle soirée. Il peut exporter la liste pour une campagne ou un sondage à venir.
+
+*Alertes du band.* Quand une suggestion arrive, les musiciens reçoivent un courriel : « Nouvelle suggestion du public », avec la tune et un lien vers l'espace. Un soir de concert, où les suggestions pleuvent, le band ne reçoit pas un courriel par suggestion : au plus un par demi-heure, qui dit combien attendent. Chaque musicien peut couper ces alertes dans son profil.
+
+## Intégration dans le flow existant
+
+**Point d'entrée public** : le formulaire « Propose une tune » (accueil et page d'une soirée) ; la section « Prochains concerts » de l'accueil.
+**Point d'entrée privé** : la page d'une session (annonce), « Groupe » (abonnés, préférence d'alerte).
+**Sortie naturelle** : le spectateur ferme son courriel ; le manager retourne préparer le show.
+**Impact sur l'existant** : la session gagne une adresse (facultative) ; la page Confidentialité n'affirme plus « aucun courriel » ; le formulaire de suggestion reste utilisable sans rien donner.
+
+```
+JamTonic
+├── Public (sans compte)
+│   ├── /                        Propose une tune  + case « Tiens-moi au courant »   ← nouveau
+│   │                            Prochains concerts + « Sois averti du prochain »    ← nouveau
+│   ├── /s/[code]                Propose une tune  + case « Tiens-moi au courant »   ← nouveau
+│   ├── /abonnement/confirmer    Arrivée depuis le courriel de confirmation          ← nouveau
+│   └── /abonnement/desabonner   Arrivée depuis « Me désabonner »                    ← nouveau
+│
+└── Espace du band
+    ├── /espace/sessions/[id]    Lieu + adresse · « Notifier les abonnés »           ← nouveau
+    └── /espace/groupe           Mon profil : alertes de suggestions (oui/non)       ← nouveau
+                                 Abonnés (propriétaire) : total, liste, export       ← nouveau
+```
+
+## Décisions métier tranchées
+
+Toutes les recommandations sont retenues (accord donné d'avance).
+
+### Décision 9 — Par quel canal notifier le public ?
+**Option A** : courriel seulement — *Avantage : marche sur tous les téléphones sans rien installer, se lit trois semaines plus tard, un seul fournisseur (Resend). / Risque : peut finir dans les pourriels.*
+**Option B** : notifications du navigateur (push) — *Avantage : instantané. / Risque : sur iPhone, exige d'installer le site sur l'écran d'accueil ; personne ne fait ça au bar. Permission souvent refusée par réflexe.*
+**Retenu** : **A**. « Autoriser les notifications » veut dire donner son courriel et confirmer. Le push reste possible plus tard sans rien défaire.
+
+### Décision 10 — Où vivent les abonnés ?
+**Option A** : chez le fournisseur d'envoi seulement — *Avantage : rien à stocker. / Risque : le band ne possède pas sa liste, pas de trace de provenance, changement de fournisseur pénible.*
+**Option B** : dans les données du band, le fournisseur ne fait qu'acheminer — *Avantage : le manager garde sa liste, la preuve du consentement et la provenance ; export libre. / Risque : le band devient gardien de données personnelles (Loi 25).*
+**Retenu** : **B**. C'est exactement le besoin exprimé (« garder des infos pour plus tard »). On remplace ici la piste évoquée plus tôt (contacts chez Resend).
+
+### Décision 11 — Que garde-t-on sur un abonné ?
+**Option A** : le courriel, la date et le texte du consentement, la provenance (accueil ou soirée), l'état (en attente, confirmé, désabonné).
+**Option B** : en plus, prénom, ville, goûts — *Avantage : campagnes plus fines. / Risque : formulaire plus long au bar, plus de données à protéger, rien n'en a besoin aujourd'hui.*
+**Retenu** : **A**. Le strict nécessaire ; on enrichira si une campagne le justifie, avec un nouveau consentement.
+
+### Décision 12 — Confirmation par courriel ?
+**Option A** : abonnement immédiat — *Avantage : zéro friction. / Risque : n'importe qui peut inscrire le courriel d'un autre ; le band enverrait du pourriel sans le savoir, et sans preuve de consentement.*
+**Option B** : confirmation en un tap dans un premier courriel — *Avantage : preuve solide (LCAP), liste propre, bonne réputation d'envoi. / Risque : certains ne confirmeront pas.*
+**Retenu** : **B**. Seuls les abonnés confirmés reçoivent des annonces. La confirmation peut se faire le lendemain.
+
+### Décision 13 — Qui peut annoncer un concert, qui voit les abonnés ?
+**Option A** : tout réservé au propriétaire — *Avantage : contrôle. / Risque : le band dépend d'une seule personne pour annoncer un show.*
+**Option B** : tout membre peut annoncer un concert (il ne voit que le nombre de destinataires) ; seul le propriétaire voit et exporte la liste des courriels.
+**Retenu** : **B**. Fidèle à « membres égaux », et les données personnelles restent chez une seule personne.
+
+### Décision 14 — Quand part une annonce ?
+**Option A** : automatiquement à la programmation d'une session.
+**Option B** : seulement par le bouton « Notifier les abonnés », avec aperçu et confirmation.
+**Retenu** : **B**, sans exception. Aucun envoi automatique, aucun rappel, aucune récurrence. Conditions : session programmée ou active, affichée sur le site, avec une date. Une personne ne reçoit jamais deux fois l'annonce d'un même concert ; recliquer n'atteint que les nouveaux abonnés.
+
+### Décision 15 — Le lieu : nom et adresse
+**Question** : quoi afficher quand le lieu est long ?
+**Option A** : toujours nom + adresse complète — *risque : illisible sur mobile et dans le courriel.*
+**Option B** : le nom du lieu d'abord ; l'adresse s'ajoute seulement si l'ensemble reste court (une ligne de téléphone, environ 60 caractères). Sinon le nom seul. Sans nom, l'adresse sert de lieu.
+**Retenu** : **B**, partout où le lieu est affiché en résumé (courriel, « Prochains concerts »). L'adresse complète reste visible sur la page de la soirée.
+
+### Décision 16 — Alertes de suggestion pour le band
+**Option A** : un courriel par suggestion — *risque : quarante courriels un soir de concert, tout le monde coupe.*
+**Option B** : courriel à la première suggestion, puis au plus un par demi-heure indiquant combien attendent ; préférence par membre, activée par défaut. Les doublons d'une suggestion déjà reçue ne déclenchent rien.
+**Retenu** : **B**. Ce n'est pas une notification récurrente : rien ne part s'il n'arrive rien.
+
+### Décision 17 — Campagnes libres (sondage, nouvelles)
+**Option A** : éditeur de campagne dans l'espace dès maintenant — *gros morceau, peu utilisé.*
+**Option B** : pour l'instant, export de la liste confirmée par le propriétaire ; l'envoi libre viendra en V2.
+**Retenu** : **B**. Le consentement recueilli couvre déjà « annonces de concerts et nouvelles du band, à l'occasion un sondage », pour ne pas avoir à le redemander.
+
+## États clés à concevoir
+
+| État | Ce que l'utilisateur voit |
+|------|--------------------------|
+| Vide (1ère fois) | Groupe : « Personne n'est encore abonné. » Session : bouton d'annonce désactivé avec la raison (« Aucun abonné confirmé », « Ajoute une date », « Session non affichée sur le site »). |
+| Nominal | Spectateur : « Regarde tes courriels pour confirmer. » puis « C'est confirmé ! ». Membre : « Annonce envoyée à 42 abonnés », avec la date du dernier envoi. |
+| Limite | Courriel déjà abonné : même message que pour un nouveau (on ne révèle rien). Désabonné qui se réinscrit : nouvelle confirmation. Annonce relancée : « 3 nouveaux abonnés depuis le dernier envoi ». Soir de concert : alertes du band regroupées. |
+| Erreur | Envoi de courriels non configuré : l'abonnement et l'annonce disent clairement que c'est indisponible, la suggestion passe quand même. Lien de confirmation invalide : message chaleureux et invitation à se réinscrire. Envoi partiel : le membre voit combien sont partis et peut relancer pour le reste. |
+
+## Chemin d'évolution
+
+- **V2** : campagnes libres depuis l'espace (nouvelles, sondage), abonnement proposé sur la page « merci » d'une soirée terminée.
+- **V3** : préférences de l'abonné (concerts seulement, région), notifications push pour ceux qui installent le site.
+- **Plus tard** : segments (« ceux venus à tel concert »), dédicaces, pourboires.
+
+Invariants :
+- **Le vote et la suggestion restent anonymes.** L'abonnement n'est jamais relié à l'identifiant anonyme d'un votant.
+- **Aucun envoi au public sans geste d'un membre.** Jamais d'automatisme, jamais de récurrence.
+- **Pas d'envoi sans consentement confirmé**, et le désabonnement fonctionne toujours en un tap, sans compte.
+- **La liste appartient au band** ; le fournisseur d'envoi est remplaçable.
+- **Une suggestion publique n'est jamais une tune** : l'alerte informe, elle ne décide de rien.
+
+## Hors scope (pour ce concept)
+
+- Éditeur de campagne, sondages, statistiques d'ouverture et de clics.
+- Notifications push, SMS.
+- Prénom, ville ou toute autre donnée sur l'abonné.
+- Rappels avant un concert, annonces automatiques.
+- Configuration du compte Resend et du DNS (étapes manuelles, documentées dans le README).

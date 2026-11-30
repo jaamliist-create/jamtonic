@@ -3,7 +3,10 @@ import { CalendarDays, MapPin } from 'lucide-react'
 import { Footer } from '@/components/public/footer'
 import { Hero } from '@/components/public/hero'
 import { Repertoire } from '@/components/public/repertoire'
+import { SubscribeForm } from '@/components/public/subscribe-form'
 import { SuggestForm } from '@/components/public/suggest-form'
+import { venueSummary } from '@/lib/domain/venue'
+import { subscriberEmailConfigured } from '@/lib/email/resend'
 import { getPublicConcerts, getPublicSongs } from '@/lib/data/public'
 import { formatDay, formatTime } from '@/lib/domain/format'
 import { HOME_TITLE, SITE_DESCRIPTION, homeJsonLd, pageMetadata } from '@/lib/domain/seo'
@@ -53,6 +56,7 @@ function SectionTitle({ id, kicker, children }: { id: string; kicker: string; ch
 export default async function HomePage() {
   const [songs, concerts] = await Promise.all([getPublicSongs(), getPublicConcerts()])
   const live = concerts.some((c) => c.status === 'active' && c.voting_open)
+  const canSubscribe = subscriberEmailConfigured()
 
   return (
     <>
@@ -109,7 +113,7 @@ export default async function HomePage() {
                 Dis-nous quelle chanson tu aimerais entendre. On ne promet rien pour ce soir, mais on
                 lit tout.
               </p>
-              <SuggestForm />
+              <SuggestForm canSubscribe={canSubscribe} />
             </div>
           </div>
         </section>
@@ -139,10 +143,10 @@ export default async function HomePage() {
                           {c.starts_at ? ` · ${formatTime(c.starts_at)}` : ''}
                         </span>
                       </p>
-                      {c.venue ? (
+                      {venueSummary(c.venue, c.address) ? (
                         <p className="mt-1 flex items-center gap-2 text-sm text-cream/85">
                           <MapPin size={16} className="shrink-0 text-tonic" aria-hidden />
-                          {c.venue}
+                          {venueSummary(c.venue, c.address)}
                         </p>
                       ) : null}
                     </div>
@@ -160,6 +164,15 @@ export default async function HomePage() {
                 ))}
               </ul>
             )}
+            {canSubscribe ? (
+              <div className="card mt-6 p-5 md:p-6">
+                <p className="display text-2xl">Sois averti du prochain concert</p>
+                <p className="mb-4 mt-1 text-sm text-muted">
+                  Un courriel quand une date est annoncée, et tu te désabonnes quand tu veux.
+                </p>
+                <SubscribeForm />
+              </div>
+            ) : null}
           </div>
         </section>
       </main>

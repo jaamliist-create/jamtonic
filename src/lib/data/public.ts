@@ -14,6 +14,7 @@ export type PublicConcert = {
   slug: string
   name: string
   venue: string | null
+  address: string | null
   starts_on: string
   starts_at: string | null
   status: SessionStatus
@@ -36,7 +37,7 @@ export async function getPublicSongs(): Promise<PublicSong[]> {
 export async function getPublicConcerts(): Promise<PublicConcert[]> {
   const { data, error } = await createPublicClient()
     .from('public_concerts')
-    .select('slug, name, venue, starts_on, starts_at, status, voting_open')
+    .select('slug, name, venue, address, starts_on, starts_at, status, voting_open')
     .or(`status.eq.active,starts_on.gte.${todayIso()}`)
     .order('starts_on')
   if (error) throw new Error(error.message)

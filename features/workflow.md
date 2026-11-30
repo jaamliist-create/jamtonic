@@ -26,6 +26,20 @@ Accueil / ──► « Propose une tune » ──► merci
    └─► /espace/groupe ──► profil · invitations (propriétaire)
 ```
 
+## Abonnés et annonces (2026-11-30)
+
+```
+« Propose une tune » ──► case « Tiens-moi au courant » ──► courriel ──► /abonnement/confirmer ──► confirmé
+Accueil › Prochains concerts ──► « Avertis-moi » ──► courriel ──► /abonnement/confirmer ──► confirmé
+Courriel d'annonce ──► /s/[slug] ──► vote          Tout courriel ──► /abonnement/desabonner ──► désabonné
+
+/espace/sessions/[id] ──► « Notifier les abonnés » ──► « Confirmer l'envoi » ──► courriel aux abonnés confirmés
+Suggestion du public ──► courriel d'alerte aux membres (au plus un par 30 min) ──► /espace/suggestions
+/espace/groupe ──► alertes de suggestions (oui/non) · Abonnés : liste, export, suppression (propriétaire)
+```
+
+Aucun envoi au public sans le geste d'un membre. Le vote et la suggestion restent anonymes.
+
 ## Liens entre les deux mondes
 
 - Statut « Maîtrisé » ⇒ visible dans le répertoire public et proposable en session.

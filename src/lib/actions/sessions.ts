@@ -22,6 +22,7 @@ export async function saveSession(
   const parsed = sessionSchema.safeParse({
     name: formData.get('name'),
     venue: String(formData.get('venue') ?? ''),
+    address: String(formData.get('address') ?? ''),
     starts_on: String(formData.get('starts_on') ?? ''),
     starts_at: String(formData.get('starts_at') ?? ''),
     listed: formData.get('listed') === 'on',
@@ -29,7 +30,11 @@ export async function saveSession(
     max_votes_per_participant: String(formData.get('max_votes') ?? ''),
   })
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) }
-  const fields = { ...parsed.data, venue: parsed.data.venue || null }
+  const fields = {
+    ...parsed.data,
+    venue: parsed.data.venue || null,
+    address: parsed.data.address || null,
+  }
 
   const supabase = await createClient()
   const rawId = formData.get('id')

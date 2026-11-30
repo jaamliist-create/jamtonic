@@ -196,7 +196,31 @@ Importer le dépôt (Next.js est détecté) et définir les variables, en Produc
 
 Changer `JT_SECRET` invalide les identifiants anonymes en cours : à éviter pendant un concert.
 
-### 3. Domaine
+### 3. Courriels (Resend)
+
+Resend achemine tous les courriels ; la liste des abonnés reste dans la base du band (table `subscribers`, lisible du seul propriétaire technique).
+
+1. Créer un compte sur resend.com et valider un domaine d'envoi (idéalement un sous-domaine, ex. `infos.jamtonic.ca`) avec les enregistrements DNS indiqués.
+2. Créer une clé d'API, puis définir dans Vercel :
+
+   | Variable | Valeur |
+   |---|---|
+   | `RESEND_API_KEY` | clé d'API, serveur seulement |
+   | `EMAIL_FROM` | `JamTonic <infos@infos.jamtonic.ca>` (domaine validé) |
+   | `EMAIL_REPLY_TO` | facultatif, adresse des réponses |
+   | `EMAIL_POSTAL_ADDRESS` | adresse postale du band, affichée au bas des courriels aux abonnés |
+
+3. Dans Supabase > Authentication > SMTP Settings, activer le SMTP personnalisé avec les identifiants Resend (hôte `smtp.resend.com`, utilisateur `resend`, mot de passe = la clé d'API) : les invitations et « Mot de passe oublié » partent alors vers n'importe quelle adresse.
+
+Sans `RESEND_API_KEY` et `EMAIL_FROM`, aucun courriel ne part. Sans `EMAIL_POSTAL_ADDRESS`, les alertes internes partent mais rien ne part vers les abonnés (la case d'abonnement et le bouton d'annonce restent masqués ou désactivés) : la loi anti-pourriel exige cette adresse dans chaque message.
+
+Ce que l'application envoie :
+
+- **Confirmation d'abonnement** : après la case « Tiens-moi au courant » ou le formulaire « Avertis-moi ». Rien d'autre ne part tant que la personne n'a pas confirmé.
+- **Annonce d'un concert** : seulement par le bouton « Notifier les abonnés » d'une session programmée ou active. Aucun envoi automatique, aucun rappel ; un abonné ne reçoit jamais deux fois la même annonce.
+- **Alerte de suggestion** : aux membres actifs, au plus une par demi-heure ; chacun peut la couper dans « Groupe › Mon profil ».
+
+### 4. Domaine
 
 Ajouter le domaine dans Vercel, puis mettre à jour `NEXT_PUBLIC_SITE_URL` et les URL d'authentification Supabase. **Imprimer les QR codes après ce changement** : ils contiennent l'URL publique.
 

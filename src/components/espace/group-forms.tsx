@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { inviteMember, setMemberActive, setMemberEmail, updateProfile } from '@/lib/actions/members'
+import { deleteSubscriber, setSuggestionAlerts } from '@/lib/actions/subscriptions'
 import { FormMessage, SubmitButton, useActionForm } from '@/components/ui/form'
 
 export function ProfileForm({ displayName, instrument }: { displayName: string; instrument: string }) {
@@ -28,6 +29,87 @@ export function ProfileForm({ displayName, instrument }: { displayName: string; 
         <FormMessage state={state} />
       </div>
     </form>
+  )
+}
+
+/** Préférence du membre : alerte par courriel quand le public propose une tune. Enregistrée au tap. */
+export function SuggestionAlertToggle({ enabled }: { enabled: boolean }) {
+  const [on, setOn] = useState(enabled)
+  const [pending, startTransition] = useTransition()
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <div className="mt-4 border-t border-line pt-3">
+      <label className="flex min-h-11 cursor-pointer items-center gap-3">
+        <input
+          type="checkbox"
+          checked={on}
+          disabled={pending}
+          data-testid="alert-toggle"
+          className="size-5 shrink-0 accent-[var(--jt-tonic)]"
+          onChange={(e) => {
+            const next = e.target.checked
+            setOn(next)
+            setError(null)
+            startTransition(async () => {
+              const res = await setSuggestionAlerts(next)
+              if (!res.ok) {
+                setOn(!next)
+                setError(res.error)
+              }
+            })
+          }}
+        />
+        <span>Recevoir un courriel quand le public propose une tune</span>
+      </label>
+      <p className="text-xs text-muted">Au plus un courriel par demi-heure, même un soir de concert.</p>
+      {error ? (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+/** Propriétaire technique : efface un abonné (demande de suppression). Deux taps, pas de modale. */
+export function DeleteSubscriberButton({ id }: { id: string }) {
+  const router = useRouter()
+  const [confirming, setConfirming] = useState(false)
+  const [pending, startTransition] = useTransition()
+  const [error, setError] = useState<string | null>(null)
+
+  if (!confirming) {
+    return (
+      <button type="button" className="btn btn-secondary btn-sm" onClick={() => setConfirming(true)}>
+        Supprimer
+      </button>
+    )
+  }
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        disabled={pending}
+        className="btn btn-danger btn-sm"
+        onClick={() =>
+          startTransition(async () => {
+            const res = await deleteSubscriber(id)
+            if (res.ok) router.refresh()
+            else setError(res.error)
+          })
+        }
+      >
+        {pending ? 'Un instant…' : 'Confirmer'}
+      </button>
+      <button type="button" disabled={pending} className="btn btn-secondary btn-sm" onClick={() => setConfirming(false)}>
+        Annuler
+      </button>
+      {error ? (
+        <span role="alert" className="text-xs text-danger">
+          {error}
+        </span>
+      ) : null}
+    </span>
   )
 }
 

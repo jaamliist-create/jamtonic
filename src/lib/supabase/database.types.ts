@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"concert_sessions": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"id": string,"listed": boolean,"max_votes_per_participant": number | null,"name": string,"playlist_id": string | null,"slug": string,"starts_at": string | null,"starts_on": string,"status": Database["public"]['Enums']["session_status"],"updated_at": string,"updated_by": string | null,"venue": string | null,"voting_open": boolean
+                    "address": string | null,"created_at": string,"created_by": string | null,"id": string,"listed": boolean,"max_votes_per_participant": number | null,"name": string,"playlist_id": string | null,"slug": string,"starts_at": string | null,"starts_on": string,"status": Database["public"]['Enums']["session_status"],"updated_at": string,"updated_by": string | null,"venue": string | null,"voting_open": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"listed"?: boolean,"max_votes_per_participant"?: number | null,"name": string,"playlist_id"?: string | null,"slug"?: string,"starts_at"?: string | null,"starts_on": string,"status"?: Database["public"]['Enums']["session_status"],"updated_at"?: string,"updated_by"?: string | null,"venue"?: string | null,"voting_open"?: boolean
+                    "address"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"listed"?: boolean,"max_votes_per_participant"?: number | null,"name": string,"playlist_id"?: string | null,"slug"?: string,"starts_at"?: string | null,"starts_on": string,"status"?: Database["public"]['Enums']["session_status"],"updated_at"?: string,"updated_by"?: string | null,"venue"?: string | null,"voting_open"?: boolean
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"listed"?: boolean,"max_votes_per_participant"?: number | null,"name"?: string,"playlist_id"?: string | null,"slug"?: string,"starts_at"?: string | null,"starts_on"?: string,"status"?: Database["public"]['Enums']["session_status"],"updated_at"?: string,"updated_by"?: string | null,"venue"?: string | null,"voting_open"?: boolean
+                    "address"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"listed"?: boolean,"max_votes_per_participant"?: number | null,"name"?: string,"playlist_id"?: string | null,"slug"?: string,"starts_at"?: string | null,"starts_on"?: string,"status"?: Database["public"]['Enums']["session_status"],"updated_at"?: string,"updated_by"?: string | null,"venue"?: string | null,"voting_open"?: boolean
                   }
                   Relationships: [
                     {
@@ -181,14 +181,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"display_name": string,"id": string,"instrument": string | null,"is_active": boolean,"is_owner": boolean,"login": string | null,"updated_at": string
+                    "created_at": string,"display_name": string,"id": string,"instrument": string | null,"is_active": boolean,"is_owner": boolean,"login": string | null,"notify_suggestions": boolean,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name": string,"id": string,"instrument"?: string | null,"is_active"?: boolean,"is_owner"?: boolean,"login"?: string | null,"updated_at"?: string
+                    "created_at"?: string,"display_name": string,"id": string,"instrument"?: string | null,"is_active"?: boolean,"is_owner"?: boolean,"login"?: string | null,"notify_suggestions"?: boolean,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string,"id"?: string,"instrument"?: string | null,"is_active"?: boolean,"is_owner"?: boolean,"login"?: string | null,"updated_at"?: string
+                    "created_at"?: string,"display_name"?: string,"id"?: string,"instrument"?: string | null,"is_active"?: boolean,"is_owner"?: boolean,"login"?: string | null,"notify_suggestions"?: boolean,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -260,6 +260,52 @@ isOneToOne: false
       columns: ["song_id"]
 isOneToOne: false
       referencedRelation: "songs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"concert_announcements": {
+                  Row: {
+                    "sent_at": string,"sent_by": string | null,"session_id": string,"subscriber_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "sent_at"?: string,"sent_by"?: string | null,"session_id": string,"subscriber_id": string
+                  }
+                  Update: {
+                    "sent_at"?: string,"sent_by"?: string | null,"session_id"?: string,"subscriber_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "concert_announcements_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "concert_sessions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "concert_announcements_subscriber_id_fkey"
+      columns: ["subscriber_id"]
+isOneToOne: false
+      referencedRelation: "subscribers"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"subscribers": {
+                  Row: {
+                    "confirmed_at": string | null,"consent_at": string,"consent_text": string,"created_at": string,"email": string,"id": string,"session_id": string | null,"source": string,"status": Database["public"]['Enums']["subscriber_status"],"unsubscribed_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "confirmed_at"?: string | null,"consent_at"?: string,"consent_text": string,"created_at"?: string,"email": string,"id"?: string,"session_id"?: string | null,"source": string,"status"?: Database["public"]['Enums']["subscriber_status"],"unsubscribed_at"?: string | null
+                  }
+                  Update: {
+                    "confirmed_at"?: string | null,"consent_at"?: string,"consent_text"?: string,"created_at"?: string,"email"?: string,"id"?: string,"session_id"?: string | null,"source"?: string,"status"?: Database["public"]['Enums']["subscriber_status"],"unsubscribed_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "subscribers_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "concert_sessions"
       referencedColumns: ["id"]
     }
                   ]
@@ -450,7 +496,7 @@ isOneToOne: false
           Views: {
             "public_concerts": {
                   Row: {
-                    "name": string,"slug": string,"starts_at": string | null,"starts_on": string,"status": Database["public"]['Enums']["session_status"],"venue": string | null,"voting_open": boolean
+                    "address": string | null,"name": string,"slug": string,"starts_at": string | null,"starts_on": string,"status": Database["public"]['Enums']["session_status"],"venue": string | null,"voting_open": boolean
                   }
                   ComputedFields: never
                   Insert: {
@@ -479,7 +525,25 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "add_song_to_playlist":
+            "announcement_recipients":
+{ Args: { "p_session": string }; Returns: { "email": string,"id": string }[]
+                           },
+"announcement_summary":
+{ Args: { "p_session": string }; Returns: { "confirmed": number,"last_sent_at": string | null,"pending": number,"sent": number }[]
+                           },
+"confirm_subscriber":
+{ Args: { "p_id": string }; Returns: string
+                           },
+"subscribe_public":
+{ Args: { "p_consent": string,"p_email": string,"p_slug"?: string,"p_source": string }; Returns: Json
+                           },
+"suggestion_alert_recipients":
+{ Args: { "p_internal_domain": string }; Returns: { "email": string }[]
+                           },
+"unsubscribe_subscriber":
+{ Args: { "p_id": string }; Returns: string
+                           },
+"add_song_to_playlist":
 { Args: { "p_playlist": string,"p_song": string }; Returns: undefined
                            },
 "cast_public_vote":
@@ -511,7 +575,7 @@ isOneToOne: false
                            },
 "public_get_session":
 { Args: { "p_slug": string }; Returns: {
-              "max_votes_per_participant": number,"name": string,"slug": string,"starts_at": string,"starts_on": string,"status": Database["public"]['Enums']["session_status"],"venue": string,"voting_open": boolean
+              "address": string,"max_votes_per_participant": number,"name": string,"slug": string,"starts_at": string,"starts_on": string,"status": Database["public"]['Enums']["session_status"],"venue": string,"voting_open": boolean
             }[]
                            },
 "public_session_songs":
@@ -555,7 +619,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "learning_priority": "urgent"|"moyen_terme"|"pour_le_fun","session_status": "brouillon"|"programmee"|"active"|"terminee","song_status": "a_decouvrir"|"a_apprendre"|"en_cours"|"a_reviser"|"maitrise","suggestion_status": "nouvelle"|"retenue"|"ecartee"
+            "learning_priority": "urgent"|"moyen_terme"|"pour_le_fun","session_status": "brouillon"|"programmee"|"active"|"terminee","song_status": "a_decouvrir"|"a_apprendre"|"en_cours"|"a_reviser"|"maitrise","subscriber_status": "en_attente"|"confirme"|"desabonne","suggestion_status": "nouvelle"|"retenue"|"ecartee"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -675,7 +739,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "learning_priority": ["urgent", "moyen_terme", "pour_le_fun"],"session_status": ["brouillon", "programmee", "active", "terminee"],"song_status": ["a_decouvrir", "a_apprendre", "en_cours", "a_reviser", "maitrise"],"suggestion_status": ["nouvelle", "retenue", "ecartee"]
+            "learning_priority": ["urgent", "moyen_terme", "pour_le_fun"],"session_status": ["brouillon", "programmee", "active", "terminee"],"song_status": ["a_decouvrir", "a_apprendre", "en_cours", "a_reviser", "maitrise"],"subscriber_status": ["en_attente", "confirme", "desabonne"],"suggestion_status": ["nouvelle", "retenue", "ecartee"]
           }
         }
 } as const

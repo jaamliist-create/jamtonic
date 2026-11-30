@@ -11,9 +11,13 @@ import {
   type PickerSong,
   type RankingRow,
 } from '@/components/espace/session-forms'
+import { AnnouncePanel } from '@/components/espace/announce-panel'
 import { deleteDraftSession } from '@/lib/actions/sessions'
+import { venueSummary } from '@/lib/domain/venue'
+import { subscriberEmailConfigured } from '@/lib/email/resend'
+import { announcementLines, announcementSubject } from '@/lib/email/templates'
 import { env } from '@/lib/env'
-import { formatDay, formatTime } from '@/lib/domain/format'
+import { formatDay, formatStamp, formatTime, todayIso } from '@/lib/domain/format'
 import { uuidSchema } from '@/lib/domain/schemas'
 import { requireMember } from '@/lib/security/member'
 import { createClient } from '@/lib/supabase/server'
@@ -26,7 +30,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
   if (!uuidSchema.safeParse(id).success) notFound()
 
   const supabase = await createClient()
-  const [{ data: session }, { data: selection }, { data: mastered }, { data: playlists }, ranking] =
+  const [{ data: session }, { data: selection }, { data: mastered }, { data: playlists }, ranking, summary] =
     await Promise.all([
       supabase.from('concert_sessions').select('*').eq('id', id).maybeSingle(),
       supabase
@@ -41,6 +45,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
         .order('title'),
       supabase.from('playlists').select('id, name').is('archived_at', null).order('name'),
       supabase.rpc('session_ranking', { p_session: id }),
+      supabase.rpc('announcement_summary', { p_session: id }),
     ])
   if (!session) notFound()
   if (ranking.error) throw new Error(ranking.error.message)
@@ -52,6 +57,31 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
     errorCorrectionLevel: 'M',
     color: { dark: '#021A24', light: '#FFFFFF' },
   })
+
+  // Annonce aux abonnés : des nombres seulement, et la raison quand l'envoi est impossible.
+  const audience = summary.data?.[0] ?? { confirmed: 0, pending: 0, sent: 0, last_sent_at: null }
+  const announceDetails = {
+    name: session.name,
+    day: formatDay(session.starts_on),
+    time: formatTime(session.starts_at),
+    place: venueSummary(session.venue, session.address),
+    url: publicUrl,
+  }
+  const announceBlocked = !subscriberEmailConfigured()
+    ? 'L’envoi de courriels n’est pas configuré (voir le README).'
+    : session.status === 'brouillon'
+      ? 'Passe la session à « Programmée » pour pouvoir l’annoncer.'
+      : session.status === 'terminee'
+        ? 'Cette soirée est terminée.'
+        : !session.listed
+          ? 'Cette session n’est pas affichée sur le site.'
+          : session.status !== 'active' && session.starts_on < todayIso()
+            ? 'La date de ce concert est passée.'
+            : audience.confirmed === 0
+              ? 'Aucun abonné confirmé pour l’instant.'
+              : audience.pending === 0
+                ? 'Tous les abonnés ont reçu l’annonce.'
+                : null
 
   const stale: PickerSong[] = (selection ?? []).flatMap((r) =>
     r.songs && (r.songs.status !== 'maitrise' || r.songs.archived_at)
@@ -78,6 +108,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
           {session.starts_at ? ` · ${formatTime(session.starts_at)}` : ''}
           {session.venue ? ` · ${session.venue}` : ''}
         </p>
+        {session.address ? <p className="mt-1 text-sm text-muted">{session.address}</p> : null}
       </header>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -131,6 +162,24 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
             </div>
           </section>
 
+          <section className="card p-5" aria-labelledby="annonce">
+            <h2 id="annonce" className="display mb-4 text-2xl">
+              Annonce aux abonnés
+            </h2>
+            <AnnouncePanel
+              sessionId={session.id}
+              toNotify={audience.pending}
+              alreadySent={audience.sent}
+              lastSentAt={audience.last_sent_at ? formatStamp(audience.last_sent_at) : null}
+              blocked={announceBlocked}
+              preview={{
+                subject: announcementSubject(announceDetails),
+                name: session.name,
+                lines: announcementLines(announceDetails),
+              }}
+            />
+          </section>
+
           <section className="card p-5" aria-labelledby="tunes">
             <h2 id="tunes" className="display mb-4 text-2xl">
               Tunes proposées au vote
@@ -156,6 +205,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
                 id: session.id,
                 name: session.name,
                 venue: session.venue ?? '',
+                address: session.address ?? '',
                 starts_on: session.starts_on,
                 starts_at: session.starts_at?.slice(0, 5) ?? '',
                 listed: session.listed,

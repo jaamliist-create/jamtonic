@@ -90,6 +90,7 @@ export const playlistSchema = z.object({ name: text(80), description: optionalTe
 export const sessionSchema = z.object({
   name: text(100),
   venue: optionalText(120),
+  address: optionalText(200),
   starts_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date requise'),
   starts_at: z
     .string()
@@ -110,6 +111,9 @@ export const suggestionSchema = z.object({ title: text(120), artist: text(120) }
 export const profileSchema = z.object({ display_name: text(60), instrument: optionalText(60) })
 
 const email = z.string().trim().toLowerCase().pipe(z.email('Courriel invalide'))
+
+/** Courriel d'un abonné du public. */
+export const subscriberEmailSchema = email.pipe(z.string().max(254, 'Courriel invalide'))
 
 export const inviteSchema = z.object({ email, display_name: text(60) })
 

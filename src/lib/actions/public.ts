@@ -1,7 +1,9 @@
 'use server'
 
+import { after } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { suggestionSchema, uuidSchema } from '@/lib/domain/schemas'
+import { subscriberEmailSchema, suggestionSchema, uuidSchema } from '@/lib/domain/schemas'
+import { notifyBandOfSuggestion, requestSubscription } from '@/lib/email/notify'
 import { issueParticipant, networkKey, readParticipant } from '@/lib/security/participant'
 import { allow, LIMITS } from '@/lib/security/rate-limit'
 
@@ -67,9 +69,18 @@ export async function togglePublicVote(slug: string, songId: string, on: boolean
   }
 }
 
-export type SuggestState = { status: 'idle' | 'ok' | 'error'; error?: string }
+export type SuggestState = {
+  status: 'idle' | 'ok' | 'error'
+  error?: string
+  /** Seulement si la case d'abonnement était cochée. */
+  subscription?: 'pending' | 'failed'
+}
 
-/** Suggestion du public. Ne crée jamais de tune dans le catalogue. */
+/**
+ * Suggestion du public. Ne crée jamais de tune dans le catalogue.
+ * L'abonnement aux nouvelles est facultatif et séparé : le courriel n'est jamais
+ * rattaché à la suggestion ni à l'identifiant anonyme du participant.
+ */
 export async function submitSuggestion(_prev: SuggestState, formData: FormData): Promise<SuggestState> {
   // Champ piège invisible : un robot le remplit, on fait semblant d'accepter.
   if (String(formData.get('site_web') ?? '') !== '') return { status: 'ok' }
@@ -83,6 +94,14 @@ export async function submitSuggestion(_prev: SuggestState, formData: FormData):
   }
   const rawSlug = String(formData.get('slug') ?? '')
   const slug = SLUG_RE.test(rawSlug) ? rawSlug : undefined
+
+  // Case cochée : le courriel doit être valide avant d'enregistrer quoi que ce soit.
+  let subscriberEmail: string | null = null
+  if (formData.get('subscribe') === 'on') {
+    const email = subscriberEmailSchema.safeParse(formData.get('email'))
+    if (!email.success) return { status: 'error', error: 'Courriel invalide.' }
+    subscriberEmail = email.data
+  }
 
   try {
     const net = await networkKey()
@@ -105,7 +124,14 @@ export async function submitSuggestion(_prev: SuggestState, formData: FormData):
     if (data === 'invalid') {
       return { status: 'error', error: 'Il nous faut le titre et l’artiste (120 caractères max).' }
     }
-    return { status: 'ok' } // « ok » ou « duplicate » : même remerciement.
+    if (data === 'ok') {
+      // Alerte du band après la réponse : une panne d'envoi ne ralentit ni ne bloque le spectateur.
+      const { title, artist } = parsed.data
+      after(() => notifyBandOfSuggestion(title, artist))
+    }
+    if (!subscriberEmail) return { status: 'ok' } // « ok » ou « duplicate » : même remerciement.
+    const outcome = await requestSubscription({ email: subscriberEmail, net, slug })
+    return { status: 'ok', subscription: outcome === 'pending' ? 'pending' : 'failed' }
   } catch (e) {
     console.error('[suggestion]', e)
     return { status: 'error', error: 'Oups, ça n’a pas passé. Réessaie dans un instant.' }

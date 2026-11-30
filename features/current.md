@@ -1,366 +1,324 @@
-# JamTonic V1 — site public, espace du band et concerts interactifs
+# Rester en lien — abonnés, annonces de concert et alertes du band
 
-Status: Implemented
+Status: Implemented (2026-11-30 — migration écrite mais pas encore appliquée ; tests d'intégration à lancer avec Supabase local)
 
-Concept de référence : `features/concept.md` (décisions 1 à 8 tranchées).
+Concept de référence : `features/concept.md`, deuxième concept (décisions 9 à 17 tranchées).
+Spec précédente (V1, implémentée) : `features/done/2026-11-22-v1.md`.
 
 ## User Story
 
-En tant que musicien de JamTonic,
-je veux gérer notre catalogue, décider avec le band de ce qu'on apprend, préparer nos setlists et voir ce que le public demande pendant un concert,
-afin que le band ait un seul outil quotidien pour sa musique.
+En tant que spectateur qui a aimé la soirée,
+je veux laisser mon courriel en proposant une tune ou depuis « Prochains concerts »,
+afin d'être averti du prochain concert de JamTonic, sans créer de compte.
 
-En tant que spectateur dans un bar,
-je veux découvrir le répertoire, voter pour mes tunes préférées et en proposer de nouvelles sans créer de compte,
-afin de participer à la soirée.
+En tant que membre du band,
+je veux annoncer un concert aux abonnés par un geste volontaire, et être averti quand une suggestion du public arrive,
+afin de remplir la salle et de ne plus découvrir les suggestions en retard.
 
-## Synthèse produit
-
-- **Un catalogue unique** (`songs`). Le public n'en lit qu'une projection : les tunes « Maîtrisé » non archivées.
-- **Cinq statuts manuels** : À découvrir · À apprendre · En cours · À réviser · Maîtrisé. Aucune transition automatique, toutes les transitions sont permises.
-- **Membres égaux** (nombre variable), plus un drapeau « propriétaire technique » pour les invitations et les accès.
-- **Votes internes** sur « À découvrir » seulement, un par membre et par tune.
-- **Playlists** libres, ordonnées, indépendantes des statuts.
-- **Sessions de concert** avec QR code, sélection de tunes et classement isolé par session.
-- **Votes et suggestions du public** anonymes, écrits uniquement par le serveur, avec limite de fréquence.
-
-## Structure des routes
-
-| Route | Accès | Rôle |
-|---|---|---|
-| `/` | public | Hero, Notre univers, Notre répertoire, Propose une tune, Prochains concerts, footer |
-| `/vote` | public | Redirige vers la session active s'il n'y en a qu'une, sinon liste ou état vide |
-| `/s/[slug]` | public | Page d'une session : vote et suggestion (cible du QR code) |
-| `/confidentialite` | public | Ce qui est collecté et pourquoi |
-| `/connexion`, `/mot-de-passe-oublie` | public | Accès membres |
-| `/auth/confirm` | public | Échange du jeton d'invitation ou de réinitialisation |
-| `/definir-mot-de-passe` | session en cours | Choix du mot de passe |
-| `/espace` | membre | Tableau de bord |
-| `/espace/catalogue`, `/nouveau`, `/[id]` | membre | Catalogue, création, fiche |
-| `/espace/a-decouvrir` | membre | Propositions et votes internes |
-| `/espace/a-apprendre` | membre | À apprendre et En cours |
-| `/espace/playlists`, `/[id]` | membre | Playlists |
-| `/espace/sessions`, `/[id]`, `/[id]/affiche` | membre | Sessions, classement, affiche QR imprimable |
-| `/espace/suggestions` | membre | Suggestions du public |
-| `/espace/statistiques` | membre | Statistiques |
-| `/espace/groupe` | membre | Membres, invitations (propriétaire), mon profil |
+En tant que propriétaire (manager),
+je veux voir et exporter la liste de nos abonnés confirmés avec leur provenance,
+afin de pouvoir leur écrire plus tard (concert, sondage).
 
 ## Critères d'acceptation
 
-### Phase 1 — Fondations
+### A — Abonnement du public
 
-#### Scénario 1.1 — Accès privé protégé
-- **Given** un visiteur non connecté
-- **When** il ouvre une route `/espace/*`
-- **Then** il est redirigé vers `/connexion`
+#### Scénario A1 — S'abonner en proposant une tune
+- **Given** le formulaire « Propose une tune » (accueil ou `/s/[slug]`)
+- **When** le spectateur coche « Tiens-moi au courant des prochains concerts », saisit un courriel valide et envoie
+- **Then** la suggestion est enregistrée comme avant, un abonné « en attente » est créé (provenance : accueil ou la soirée), un courriel de confirmation part, et il lit le remerciement habituel suivi de « Regarde tes courriels pour confirmer ton abonnement. »
 
-#### Scénario 1.2 — Compte sans profil actif
-- **Given** un compte Supabase Auth sans ligne `profiles` active
-- **When** il se connecte
-- **Then** il n'accède à aucune page ni donnée privée et voit « Ton accès n'est pas activé »
+#### Scénario A2 — Case non cochée
+- **Given** le même formulaire, case non cochée (état par défaut)
+- **When** il envoie titre et artiste
+- **Then** rien ne change par rapport à la V1 : aucun courriel demandé, aucun abonné créé
 
-#### Scénario 1.3 — Aucune inscription publique
-- **Given** un visiteur
-- **When** il tente de créer un compte par l'API Auth
-- **Then** l'inscription est refusée (inscription désactivée)
+#### Scénario A3 — Courriel invalide
+- **Given** la case cochée et un courriel vide ou invalide
+- **When** il envoie
+- **Then** message « Courriel invalide », rien n'est enregistré (ni suggestion ni abonné) et la saisie reste en place
 
-### Phase 2 — Catalogue privé
+#### Scénario A4 — S'abonner depuis « Prochains concerts »
+- **Given** la section « Prochains concerts » de l'accueil (avec ou sans date annoncée)
+- **When** il saisit son courriel et tape « Avertis-moi »
+- **Then** abonné « en attente » (provenance : accueil), courriel de confirmation, message « Regarde tes courriels pour confirmer. »
 
-#### Scénario 2.1 — Créer une tune
-- **Given** un membre connecté
-- **When** il saisit un titre et un artiste et enregistre
-- **Then** la tune est créée avec le statut choisi (par défaut « À découvrir »), l'auteur et la date
+#### Scénario A5 — Confirmation
+- **Given** un courriel de confirmation reçu
+- **When** il ouvre le lien puis tape « Confirmer mon abonnement »
+- **Then** l'abonné passe à « confirmé » (date enregistrée) et il lit « C'est confirmé ! »
+- **And** ouvrir le lien sans taper le bouton ne confirme rien (les antipourriels préchargent les liens)
 
-#### Scénario 2.2 — Doublon
-- **Given** « Hôtel California — Eagles » existe
-- **When** un membre saisit « hotel  california » / « EAGLES »
-- **Then** la création est refusée avec un lien vers la tune existante (y compris si elle est archivée)
+#### Scénario A6 — Ne rien révéler
+- **Given** un courriel déjà confirmé
+- **When** quelqu'un le soumet de nouveau
+- **Then** même message que pour un nouveau, aucun courriel envoyé, aucun changement d'état
 
-#### Scénario 2.3 — Statut en deux gestes
-- **Given** une tune dans n'importe quel statut
-- **When** un membre choisit un autre statut depuis la liste ou la fiche
-- **Then** le statut change immédiatement, sans étape intermédiaire imposée, et l'activité est journalisée
+#### Scénario A7 — Réinscription
+- **Given** un abonné désabonné, ou encore en attente
+- **When** le même courriel est soumis de nouveau
+- **Then** il (re)passe « en attente » avec un nouveau consentement daté et reçoit un nouveau courriel de confirmation
 
-#### Scénario 2.4 — Recherche et filtres combinables
-- **Given** le catalogue
-- **When** le membre tape du texte et choisit statut(s), genre(s), étiquette(s), archivées ou non
-- **Then** la liste respecte tous les critères à la fois ; la recherche ignore accents et casse
+#### Scénario A8 — Désabonnement
+- **Given** n'importe quel courriel envoyé à un abonné
+- **When** il ouvre « Me désabonner » puis tape le bouton
+- **Then** il passe à « désabonné » immédiatement, sans connexion, et ne reçoit plus rien
+- **And** le désabonnement en un clic des messageries (en-tête `List-Unsubscribe`) fonctionne aussi
 
-#### Scénario 2.5 — Notes
-- **Given** une fiche
-- **When** un membre modifie les notes générales
-- **Then** tous les membres voient la modification
-- **And** ses notes personnelles ne sont lisibles que par lui
+#### Scénario A9 — Lien invalide
+- **Given** un lien de confirmation ou de désabonnement falsifié, ou d'un abonné supprimé
+- **When** il est ouvert
+- **Then** message chaleureux « Ce lien n'est plus valide » avec retour à l'accueil, aucune erreur technique
 
-#### Scénario 2.6 — Invitation
-- **Given** le propriétaire technique dans `/espace/groupe`
-- **When** il invite un courriel
-- **Then** un courriel d'invitation part et un profil actif est préparé ; les autres membres ne voient pas ce formulaire
+#### Scénario A10 — Abus
+- **Given** des envois répétés depuis une même adresse réseau ou vers un même courriel
+- **When** la limite de fréquence est atteinte
+- **Then** « Wô, pas si vite ! » et aucun courriel ne part
 
-### Phase 3 — Collaboration
+#### Scénario A11 — Envoi de courriels non configuré
+- **Given** un environnement sans clé Resend ou sans adresse postale
+- **When** le spectateur ouvre le site
+- **Then** la case d'abonnement et le formulaire « Avertis-moi » ne sont pas affichés ; la suggestion fonctionne comme en V1
+- **And** si l'envoi du courriel de confirmation échoue, la suggestion passe quand même et il lit que l'abonnement n'a pas passé
 
-#### Scénario 3.1 — Proposer et voter
-- **Given** la page « À découvrir »
-- **When** un membre propose une tune puis vote
-- **Then** la tune apparaît au statut « À découvrir », le compteur passe à 1, la liste est triée par votes décroissants
+### B — Annonce d'un concert
 
-#### Scénario 3.2 — Un vote par membre
-- **Given** un membre a voté pour une tune
-- **When** il tente de voter à nouveau (même par l'API)
-- **Then** la base refuse le second vote ; il peut retirer son vote
+#### Scénario B1 — Lieu et adresse
+- **Given** le formulaire d'une session
+- **When** un membre saisit le lieu (nom) et l'adresse (facultative, 200 caractères max)
+- **Then** l'adresse est enregistrée ; la page publique de la soirée affiche nom et adresse complète
+- **And** en résumé (« Prochains concerts », courriel) : « Nom — adresse » si l'ensemble fait 60 caractères ou moins, sinon le nom seul ; sans nom, l'adresse (tronquée à 60) sert de lieu
 
-#### Scénario 3.3 — Pas de changement automatique
-- **Given** tous les membres ont voté pour une tune
-- **When** on recharge
-- **Then** le statut est toujours « À découvrir » jusqu'à ce qu'un membre tape « Passer à apprendre »
+#### Scénario B2 — Notifier les abonnés
+- **Given** une session programmée ou active, affichée sur le site, dont la date n'est pas passée, et au moins un abonné confirmé pas encore notifié
+- **When** un membre tape « Notifier les abonnés », lit le nombre de destinataires et l'aperçu, puis tape « Confirmer l'envoi »
+- **Then** chaque abonné confirmé reçoit un courriel : nom du concert, date, heure, lieu (règle B1), bouton vers `/s/[slug]`, lien de désabonnement
+- **And** le membre lit « Annonce envoyée à N abonnés »
 
-#### Scénario 3.4 — Vote interne limité à « À découvrir »
-- **Given** une tune « En cours »
-- **When** un membre tente d'insérer un vote interne
-- **Then** la base refuse
+#### Scénario B3 — Jamais deux fois
+- **Given** une annonce déjà envoyée pour ce concert
+- **When** un membre relance
+- **Then** seuls les abonnés confirmés depuis (ou dont l'envoi avait échoué) la reçoivent ; s'il n'y en a aucun, le bouton est désactivé avec « Tous les abonnés ont reçu l'annonce »
 
-#### Scénario 3.5 — Playlists
-- **Given** une playlist
-- **When** un membre ajoute des tunes de statuts variés, les réordonne, en retire, duplique ou archive la playlist
-- **Then** l'ordre est conservé, la durée totale estimée s'affiche (avec le nombre de tunes sans durée), et un changement de statut ne modifie jamais la playlist
+#### Scénario B4 — Aucun automatisme
+- **Given** n'importe quelle création, modification ou changement de statut d'une session
+- **When** elle est enregistrée
+- **Then** aucun courriel ne part vers les abonnés
 
-### Phase 4 — Site public
+#### Scénario B5 — Conditions non remplies
+- **Given** une session brouillon, terminée, non affichée sur le site, à date passée, ou aucun abonné confirmé
+- **When** le membre ouvre la page de la session
+- **Then** le bouton est désactivé et la raison est écrite en clair
 
-#### Scénario 4.1 — Répertoire public
-- **Given** des tunes dans tous les statuts
-- **When** un visiteur ouvre « Notre répertoire »
-- **Then** seules les tunes « Maîtrisé » non archivées apparaissent, sans notes ni statut
-- **And** une tune qui quitte « Maîtrisé » disparaît au chargement suivant
+#### Scénario B6 — Envoi partiel
+- **Given** une panne du fournisseur pendant l'envoi
+- **When** une partie des courriels ne part pas
+- **Then** le membre lit combien sont partis et combien restent, et peut relancer pour le reste
 
-#### Scénario 4.2 — Suggestion
-- **Given** le formulaire « Propose une tune »
-- **When** un visiteur envoie titre et artiste
-- **Then** il lit « Merci de ta proposition ! Le band va travailler fort pour apprendre cette chanson. »
-- **And** aucune tune n'est créée dans le catalogue
+### C — Alertes de suggestion pour le band
 
-#### Scénario 4.3 — États vides
-- **Given** aucune tune maîtrisée, aucune session programmée
-- **When** un visiteur ouvre l'accueil
-- **Then** il voit des états vides soignés, sans contenu inventé
+#### Scénario C1 — Nouvelle suggestion
+- **Given** des membres actifs avec l'alerte activée (par défaut) et un vrai courriel
+- **When** une suggestion nouvelle est enregistrée
+- **Then** ils reçoivent « Nouvelle suggestion du public » : titre, artiste, nombre de suggestions en attente, lien vers `/espace/suggestions`
 
-### Phase 5 — Concerts interactifs
+#### Scénario C2 — Regroupement
+- **Given** une alerte envoyée il y a moins de 30 minutes
+- **When** d'autres suggestions arrivent
+- **Then** aucun courriel ne part ; la prochaine alerte, après la fenêtre, indique le total en attente
 
-#### Scénario 5.1 — Session et QR code
-- **Given** un membre crée une session et choisit ses tunes (depuis une playlist ou tout le maîtrisé)
-- **When** il ouvre l'affiche
-- **Then** un QR code pointe vers `/s/[slug]` et la page est imprimable
+#### Scénario C3 — Doublon
+- **Given** une suggestion refusée comme doublon du même participant
+- **Then** aucune alerte
 
-#### Scénario 5.2 — Voter
-- **Given** une session active, votes ouverts
-- **When** un spectateur tape sur une tune
-- **Then** son vote est enregistré une seule fois pour cette tune et cette session ; il peut le retirer ; il ne voit pas les scores
+#### Scénario C4 — Préférence
+- **Given** « Groupe › Mon profil »
+- **When** un membre décoche « Recevoir un courriel quand le public propose une tune »
+- **Then** il ne reçoit plus d'alerte ; les autres ne sont pas touchés
 
-#### Scénario 5.3 — Plafond
-- **Given** un plafond de 5 votes
-- **When** le spectateur tente un 6e vote
-- **Then** il est refusé avec un message clair
+#### Scénario C5 — L'alerte ne bloque jamais
+- **Given** une panne d'envoi ou une clé absente
+- **When** une suggestion arrive
+- **Then** elle est enregistrée et le spectateur est remercié normalement
 
-#### Scénario 5.4 — Isolation
-- **Given** deux sessions contenant la même tune
-- **When** on vote dans l'une
-- **Then** le classement de l'autre ne change pas
+### D — Abonnés (propriétaire)
 
-#### Scénario 5.5 — Tune hors sélection
-- **Given** une tune absente de la sélection, ou plus « Maîtrisé »
-- **When** une requête de vote arrive
-- **Then** elle est refusée côté serveur
+#### Scénario D1 — Voir la liste
+- **Given** le propriétaire dans « Groupe »
+- **Then** il voit les totaux (confirmés, en attente, désabonnés) et la liste : courriel, état, provenance (accueil ou nom de la soirée), date
 
-#### Scénario 5.6 — Classement du band
-- **Given** une session avec des votes
-- **When** un membre ouvre le classement
-- **Then** il voit rang, titre, artiste, votes et hausse récente (10 dernières minutes), avec un bouton d'actualisation et un rafraîchissement automatique discret
+#### Scénario D2 — Exporter
+- **When** il tape « Exporter (CSV) »
+- **Then** il télécharge les abonnés confirmés : courriel, provenance, date de consentement, date de confirmation
 
-#### Scénario 5.7 — Suggestion vers le catalogue
-- **Given** une suggestion du public
-- **When** un membre choisit « Créer la tune »
-- **Then** une tune « À découvrir » est créée (contrôle de doublon) et la suggestion est marquée retenue ; rien ne se passe sans cette action
+#### Scénario D3 — Supprimer
+- **When** il supprime un abonné (demande d'effacement)
+- **Then** la ligne et son historique d'annonces disparaissent
 
-### Phase 6 — Statistiques et finition
+#### Scénario D4 — Cloisonnement
+- **Given** un membre non propriétaire, ou un anonyme
+- **Then** aucun courriel d'abonné n'est lisible : ni page, ni export, ni requête directe ; le membre ne voit que des nombres
 
-#### Scénario 6.1 — Tableau de bord sans faux chiffres
-- **Given** une base vide
-- **Then** le tableau de bord affiche des zéros et des états vides utiles
-
-#### Scénario 6.2 — Statistiques
-- **Then** tunes par statut, propositions internes les plus votées, activité récente, votes par session, tunes les plus demandées (cumul), suggestions les plus fréquentes, comparaison entre concerts
-
-#### Scénario 6.3 — PWA
-- **Then** manifeste, icônes et thème permettent l'installation ; aucune promesse de hors-ligne
+#### Scénario D5 — Liste vide
+- **Then** « Personne n'est encore abonné. »
 
 ## Impacts UI
 
-- Design tokens CSS : `--jt-night #063B50`, `--jt-tonic #FFC735`, `--jt-wood #754027`, `--jt-cream #F5E8D4`, et dérivés.
-- Titres : Barlow Condensed 800 italique. Texte : DM Sans.
-- Public : hero plein écran sur le fond fourni, logo en image, titre HTML crème avec soulignement jaune sous « Vous choisissez. », bulles discrètes.
-- Privé : même identité, fond sombre, barre du bas sur mobile, barre latérale sur ordinateur.
-- `data-testid` clés : `login-form`, `song-form`, `song-row`, `status-select`, `discover-vote`, `discover-promote`, `playlist-item`, `public-song`, `vote-toggle`, `suggest-form`, `suggest-success`, `ranking-row`, `session-qr`.
+- `src/components/public/suggest-form.tsx` : case + champ courriel révélé + mention de consentement. `data-testid` : `subscribe-check`, `subscribe-email`, `subscribe-pending`.
+- Nouveau `src/components/public/subscribe-form.tsx` (accueil, « Prochains concerts ») : `subscribe-form`, `subscribe-success`.
+- Nouvelles pages `/abonnement/confirmer` et `/abonnement/desabonner` (non indexées) : `confirm-subscription`, `unsubscribe-button`.
+- `src/app/page.tsx` et `src/app/s/[slug]/page.tsx` : lieu selon la règle B1.
+- `src/components/espace/session-forms.tsx` : champ « Adresse » ; nouveau panneau d'annonce (`announce-panel`, `announce-button`, `announce-confirm`).
+- `src/app/espace/groupe/page.tsx` : préférence d'alerte (`alert-toggle`) ; section « Abonnés » réservée au propriétaire (`subscribers-list`, `subscribers-export`).
+- `src/app/confidentialite/page.tsx` : nouvelle section « Si tu t'abonnes », Resend ajouté aux fournisseurs, description corrigée.
 
 ## Impacts backend / base de données
 
-Tables : `profiles`, `songs`, `genres`, `song_genres`, `tags`, `song_tags`, `song_member_notes`, `internal_votes`, `playlists`, `playlist_songs`, `concert_sessions`, `session_songs`, `public_votes`, `public_suggestions`, `activity_log`, `rate_limits`.
+- Migration `20261130000001_subscribers.sql` :
+  - `concert_sessions.address` (texte, 200 max) ; vue `public_concerts` et fonction `public_get_session` exposent l'adresse.
+  - `profiles.notify_suggestions` (booléen, vrai par défaut), modifiable par le membre lui-même.
+  - Table `subscribers` (courriel unique en minuscules, état, provenance, session d'origine, texte et date du consentement, dates de confirmation et de désabonnement). RLS : lecture et suppression par `is_owner()` seulement ; rien pour `anon`.
+  - Table `concert_announcements` (session, abonné, date, auteur) : `service_role` seulement.
+  - Fonctions `service_role` : `subscribe_public`, `confirm_subscriber`, `unsubscribe_subscriber`, `announcement_recipients`, `suggestion_alert_recipients`.
+  - Fonction membre : `announcement_summary(session)` → nombres seulement.
+- `src/lib/email/` (server-only) : client Resend par `fetch` (envoi simple et par lots de 100), gabarits en fonctions pures.
+- `src/lib/security/token.ts` : jeton signé d'abonné (HMAC, `JT_SECRET`), sans stockage.
+- `src/lib/domain/venue.ts` : règle d'affichage du lieu. `src/lib/domain/consent.ts` : texte de consentement versionné.
+- `src/lib/actions/subscriptions.ts` : abonnement, confirmation, désabonnement (public, avec `allow()`), annonce (membre), préférence d'alerte (membre), suppression d'abonné (propriétaire).
+- `src/lib/actions/public.ts` : `submitSuggestion` gère l'abonnement facultatif et déclenche l'alerte du band après la réponse.
+- Route `POST /api/abonnement/desabonner` (un clic des messageries) ; route `GET /espace/groupe/abonnes.csv` (propriétaire).
+- Variables : `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO` (facultatif), `EMAIL_POSTAL_ADDRESS` (exigée pour écrire aux abonnés).
+- Types Supabase régénérés ; README (mise en place Resend, SMTP Supabase, DNS).
 
-Écarts assumés par rapport à la liste suggérée :
-- Pas de table `song_notes` : les notes générales sont une colonne de `songs` (une seule note partagée par tune).
-- `sessions` s'appelle `concert_sessions` pour ne pas se confondre avec `auth.sessions`.
-- `rate_limits` ajoutée pour la limite de fréquence côté serveur.
+## Scénarios de test E2E (Playwright)
 
-Fonctions : `is_member()`, `is_owner()`, `jt_normalize()`, `reorder_playlist()`, `duplicate_playlist()`, `set_session_songs()`, `cast_public_vote()`, `submit_public_suggestion()`, `check_rate_limit()`, `session_ranking()`, statistiques agrégées.
-
-Vues publiques : `public_songs`, `public_concerts`, `public_session_songs`.
-
-## Règles d'autorisation
-
-| Donnée | Anonyme | Compte sans profil actif | Membre | Propriétaire |
-|---|---|---|---|---|
-| Tunes maîtrisées (titre, artiste, genres, durée, année) | lecture par vue | lecture par vue | tout | tout |
-| Autres tunes, notes générales | rien | rien | lecture et écriture | idem |
-| Notes personnelles | rien | rien | les siennes seulement | les siennes seulement |
-| Votes internes | rien | rien | lecture ; écrire et retirer le sien | idem |
-| Playlists, sessions (gestion) | rien | rien | lecture et écriture | idem |
-| Sessions programmées ou actives | lecture par vue | idem | tout | tout |
-| Votes publics | écriture par le serveur seulement | idem | lecture agrégée | idem |
-| Suggestions publiques | écriture par le serveur seulement | idem | lecture, tri | idem |
-| Profils | rien | rien | lecture ; modifier son nom et son instrument | inviter, désactiver |
-| Journal d'activité | rien | rien | lecture | lecture |
-
-## Scénarios de test
-
-Tests d'intégration (Vitest contre Supabase local) :
-- [x] 1. Un anonyme ne lit aucune table privée
-- [x] 2. Une tune non maîtrisée n'apparaît pas dans `public_songs`
-- [x] 3. Un membre modifie les statuts
-- [x] 4. Un seul vote interne par membre et par tune ; refus hors « À découvrir »
-- [x] 5. Aucun statut ne change après des votes
-- [x] 6. Une playlist garde ses tunes quand leur statut change
-- [x] 7. Votes publics isolés par session
-- [x] 8. Un participant ne peut pas retirer le vote d'un autre ; l'anonyme ne peut pas écrire directement
-- [x] 9. Une suggestion ne crée pas de tune
-- [x] 10. Un compte sans profil actif n'accède à rien
-- [x] Plafond de votes, tune hors sélection, limite de fréquence
-
-Tests unitaires : normalisation, analyse CSV, signature du témoin de participation.
+- [ ] Suggestion avec case cochée → message de confirmation en attente, abonné « en attente » en base
+- [ ] Suggestion sans case → aucun abonné créé
+- [ ] Confirmation par lien signé → « confirmé » en base ; lien falsifié → « Ce lien n'est plus valide »
+- [ ] Désabonnement → « désabonné » en base
+- [ ] Membre : « Notifier les abonnés » désactivé sur un brouillon, actif sur une session programmée affichée
+- [ ] Propriétaire voit la liste ; membre non propriétaire ne la voit pas
 
 ## Hors scope
 
-- Hors-ligne, temps réel par websocket, notifications.
-- Fichiers joints, éditeur musical.
-- Création de ressources Supabase ou Vercel distantes, commits et push : sur demande explicite seulement.
-- Tests E2E Playwright (`/qa-feature`).
+- Éditeur de campagne, sondages, statistiques d'ouverture et de clics.
+- Notifications push, SMS ; rappels et annonces automatiques.
+- Prénom, ville ou toute autre donnée sur l'abonné.
+- Abonnement sur la page « merci » d'une soirée terminée (V2).
+- Création du compte Resend, validation DNS et réglage SMTP de Supabase : étapes manuelles documentées.
 
 ## Date
-2026-11-22
+2026-11-30
 
 ---
 <!-- Sections ajoutées automatiquement par /spec-feature full -->
 
 ## Notes Architecture
 
-**Verdict : 🟢 GO.** Projet neuf, périmètre clair, un seul déploiement Next.js et une seule base. Le seul point délicat est la frontière public/privé, traitée en base plutôt que dans l'interface.
-
-Décisions structurantes :
-- **Next.js 16 App Router, TypeScript strict, Tailwind 4, `@supabase/ssr`.** Le fichier d'interception s'appelle `src/proxy.ts`.
-- **Trois clients Supabase** : navigateur (aucun usage pour les écritures publiques), serveur avec témoins (membres, RLS), et administrateur `service_role` importé uniquement depuis des modules `server-only`.
-- **L'anonyme n'a aucun privilège sur les tables.** Il lit trois vues à colonnes choisies. Ses écritures passent par des Server Actions qui appellent des fonctions SQL réservées à `service_role`.
-- **Appartenance** : `is_member()` vérifie un profil actif. Toutes les politiques RLS s'appuient dessus, donc un compte Auth seul ne donne rien.
-- **Doublons** : colonnes générées `title_norm` / `artist_norm` (sans accents, minuscules, ponctuation et espaces réduits) avec index unique.
-- **Opérations sensibles en transaction** : réordonnancement, duplication, sélection de session, vote public (vérifications + insertion dans la même fonction).
-- **Participant anonyme** : UUID signé par HMAC dans un témoin `httpOnly`, posé au premier vote. Jamais renvoyé au client autrement.
-- **Limite de fréquence** : compteur par fenêtre en base, clé = HMAC de l'adresse réseau et du jour. Aucune adresse stockée en clair.
-- **Journal** : déclencheurs sur `songs`, `playlists`, `concert_sessions`.
+**Verdict : 🟡 GO conditionnel.** La feature suit les patrons existants (Server Action → `allow()` → fonction SQL `service_role`, RLS par `is_member()` / `is_owner()`). Le seul élément nouveau est une dépendance externe (Resend) : elle doit rester facultative et ne jamais bloquer une écriture publique.
 
 Risques :
-- Wi-Fi de bar : beaucoup de spectateurs derrière une même adresse. Les seuils par adresse sont larges ; le plafond par participant fait le vrai travail.
-- Trois piles Supabase locales tournent déjà sur la machine : ports dédiés 5436x.
-- La clé `service_role` devient nécessaire en production (invitations, écritures publiques). Variable serveur seulement.
+- **Préchargement des liens** par les antipourriels : un GET ne doit ni confirmer ni désabonner. Page avec bouton (Server Action) ; POST séparé pour `List-Unsubscribe-Post`.
+- **Énumération de courriels** : réponse identique que le courriel existe ou non ; limite par réseau et par courriel (clé = empreinte HMAC, jamais le courriel en clair dans `rate_limits`).
+- **Envoi partiel** : enregistrer `concert_announcements` lot par lot, seulement après l'acceptation du lot par Resend. La relance reprend ce qui manque ; clé d'idempotence par lot.
+- **Durée d'une Server Action** : lots de 100, séquentiels. Suffisant pour quelques milliers d'abonnés ; au-delà, passer à une file (hors scope).
+- **Injection HTML** dans les courriels : titre, artiste, nom de session et lieu viennent d'une saisie → échappement systématique dans les gabarits.
+- **Changement de signature** de `public_get_session` : `drop` puis `create`, avec `revoke`/`grant` refaits. La vue `public_concerts` gagne sa colonne en fin de liste (`create or replace`).
 
-Structure du code :
-```
-src/app            routes (public, accès, espace)
-src/components     ui/ (boutons, cartes…), public/, espace/
-src/lib/supabase   clients
-src/lib/domain     types, statuts, normalisation, validation Zod
-src/lib/data       lectures (Server Components)
-src/lib/actions    mutations (Server Actions)
-src/lib/security   participant, limite de fréquence, garde membre
-supabase/migrations
-scripts            import CSV, création du propriétaire, icônes
-tests              intégration et unitaires
-```
+Points d'attention :
+- Jeton d'abonné sans état : `<uuid>.<hmac("subscriber:" + uuid)>`, même secret que le participant, préfixe distinct. Jamais relié à `participant_id`.
+- L'alerte du band part après la réponse (`after()` de `next/server`), dans un `try/catch` ; regroupement par `allow('alert:suggestion', 'band', 1 par 1800 s)`.
+- Les courriels des membres viennent de `auth.users` : fonction `service_role` qui exclut le domaine interne des identifiants.
+- `emailConfigured()` (clé + expéditeur) pour les alertes ; `subscriberEmailConfigured()` exige en plus l'adresse postale.
+- Purge : les abonnés « en attente » depuis plus de 30 jours sont effacés au passage dans `subscribe_public`.
+- Un fichier `'use server'` n'exporte que des fonctions asynchrones : limites et textes dans leurs propres modules.
+- Après la migration : régénérer `database.types.ts`.
 
 ## Notes UX
 
-- **Vitesse d'accès** 🟢 — QR code → page de vote sans étape. Statut modifiable depuis la liste.
-- **Clarté** 🟢 — vocabulaire du band (« tunes », « Propose une tune »), un seul bouton principal par écran.
-- **Feedback** 🟢 — vote optimiste avec retour immédiat et annulation en cas de refus ; confirmations en ligne, pas de fenêtres bloquantes.
-- **Mobile-first** 🟢 — cibles d'au moins 44 px, contraste élevé pour la pénombre, actions dans la zone du pouce.
+- **Vitesse d'accès** 🟢 — l'abonnement vit là où le spectateur est déjà (suggestion, concerts) ; aucun écran de plus.
+- **Clarté** 🟢 — une case, un champ, une phrase de consentement ; le bouton d'annonce dit à combien de personnes ça part.
+- **Feedback** 🟡 — la confirmation se joue dans la boîte de courriels : le message doit le dire sans détour, et la page de confirmation doit conclure nettement.
+- **Mobile-first** 🟢 — tout tient en une colonne ; cibles de 44 px.
 
-🟡 À surveiller :
-- Plafond de votes : afficher « 3 / 5 » en permanence en haut de la page de vote.
-- Longues listes : recherche collante en haut du répertoire et de la page de vote.
-- Suppression : pas de suppression définitive des tunes dans l'interface, seulement l'archivage (réversible).
-- Animations : respecter `prefers-reduced-motion`.
+Problèmes et solutions :
+- 🟡 Le champ courriel ne doit apparaître qu'une fois la case cochée (sinon le formulaire paraît exiger un courriel). `type="email"`, `inputMode="email"`, `autoComplete="email"`.
+- 🟡 Deux taps pour confirmer (lien puis bouton) : nécessaire contre le préchargement. Page réduite à un titre, une phrase et un seul gros bouton.
+- 🟡 Envoi irréversible : confirmation en deux temps dans la page (le bouton devient « Confirmer l'envoi à N abonnés » avec « Annuler »), pas de modale.
+- 🟡 Après une annonce, afficher la date du dernier envoi et le total déjà notifié, pour qu'un autre membre ne se demande pas si c'est fait.
 
-Points forts à conserver : pas de compte pour le public, états vides honnêtes, message de remerciement exact.
+Points forts à conserver : suggestion toujours possible sans rien donner ; message identique pour un courriel connu ou inconnu ; raisons du bouton désactivé écrites en clair.
 
 ## Gestes Mobiles
 
 | Élément | Geste | Résultat |
 |---|---|---|
-| Tune (page de vote) | tap sur toute la carte | vote ou retrait |
-| Vote interne | tap sur le bouton | vote ou retrait |
-| Statut | tap sur la pastille | sélecteur natif |
-| Playlist | glisser la poignée | réordonne |
-| Playlist | boutons monter / descendre | réordonne (alternative accessible) |
-| Classement | bouton Actualiser | recharge |
+| Case « Tiens-moi au courant » | Tap (ligne entière, 44 px) | Révèle ou masque le champ courriel |
+| « Avertis-moi » | Tap | Envoi ; bouton en attente pendant l'appel |
+| « Confirmer mon abonnement » / « Me désabonner » | Tap | Action immédiate, message de fin |
+| « Notifier les abonnés » | Tap | Passe à l'étape de confirmation, sans envoyer |
+| « Confirmer l'envoi » / « Annuler » | Tap | Envoie / revient à l'état initial |
+| Aperçu du courriel | Tap sur l'intitulé | Déplie ou replie |
+| Case d'alerte (profil) | Tap | Enregistre aussitôt |
+| Supprimer un abonné | Tap puis tap de confirmation | Supprime |
 
-Règles : pas de balayage destructif, pas de geste caché sans équivalent visible, la poignée de glissement n'intercepte pas le défilement de la page (`touch-action: none` sur la poignée seulement).
+Règles : aucun glissement, aucun appui long, aucune action au survol. Les actions destructives ou irréversibles (envoi, suppression) demandent un second tap, jamais une modale. Le clavier courriel s'ouvre sur le champ courriel.
 
-États gestuels : pression visible (`active:`), vote en attente atténué, élément glissé surélevé.
+États gestuels : bouton en attente (`aria-busy`, désactivé), bouton désactivé avec raison lisible, retour annoncé par `role="status"` ou `role="alert"`.
 
 ## Adaptation Tablette
 
-- Accueil : **Respirer** — répertoire sur 2 colonnes (`md:grid-cols-2`).
-- Page de vote : **Contenir** (`md:max-w-2xl md:mx-auto`).
-- Catalogue, À découvrir, À apprendre : **Contenir** (`md:max-w-3xl`).
-- Tableau de bord, statistiques : **2 colonnes** (`md:grid-cols-2`).
-- Inchangé : cibles, gestes, barre du bas. Aucun point 🔴.
+- **Formulaire de suggestion** — *Contenir* : case et courriel sous la grille existante `md:grid-cols-2` ; le champ courriel prend une colonne (`md:max-w-md`).
+- **« Avertis-moi » (accueil)** — *Respirer* : champ et bouton sur une ligne (`md:flex-row`).
+- **Pages confirmer / désabonner** — *Contenir* : `max-w-md` centré.
+- **Panneau d'annonce (session)** — *Contenir* dans la colonne existante de la page.
+- **Abonnés (Groupe)** — *2 colonnes* : la liste passe en tableau (`md:table`), les totaux en ligne (`md:grid-cols-3`).
+
+Inchangé : cibles de 44 px, gestes ci-dessus, aucun élément déplacé sur mobile. Aucun point 🔴. Contrat respecté : aucun bouton ajouté, aucune complétion d'input, aucune modale bloquante, aucun `hover:` porteur d'action.
 
 ## Adaptation Desktop
 
-- Coque privée : **Repositionner** — la barre du bas devient une barre latérale fixe (`lg:flex`, `lg:pl-64`), la barre du bas disparaît (`lg:hidden`).
-- Accueil : **Contenir** (`lg:max-w-6xl`), répertoire sur 3 colonnes.
-- Fiche de tune : **Paralléliser** — informations à gauche, notes à droite (`lg:grid-cols-2`).
-- Session : **Paralléliser** — réglages et classement côte à côte.
-- Survol : mise en valeur seulement, aucune action réservée au survol. Aucun point 🔴.
+- **Suggestion / « Avertis-moi »** — *Contenir* : mêmes largeurs que la tablette, rien de plus.
+- **Session** — *Paralléliser* : le panneau d'annonce suit la disposition `lg:` déjà en place sur la page, sans nouveau gabarit.
+- **Abonnés** — *Contenir* : tableau en pleine largeur du contenu, export aligné à droite du titre (`lg:flex lg:justify-between`).
+
+Shell non impacté (aucune entrée de navigation ajoutée). Aucun point 🔴. Contrat respecté : aucun bouton ajouté, aucune action réservée au survol.
 
 ## Intégration Workflow
 
-**Verdict : 🟢 Fluide.** Projet neuf : la carte est créée dans `features/workflow.md`.
+- **Spectateur** : « Propose une tune » → coche la case → courriel → *Confirmer* → plus tard, courriel d'annonce → `/s/[slug]` → vote. Sortie : il repose son téléphone.
+- **Membre** : `/espace/sessions/[id]` → statut « Programmée » → « Notifier les abonnés » → confirmation → retour à la préparation du show.
+- **Membre** : courriel d'alerte → `/espace/suggestions` → créer la tune ou écarter.
+- **Propriétaire** : `/espace/groupe` → Abonnés → export.
 
-- Public : QR code → `/s/[slug]` → vote → suggestion → fin. Ou accueil → répertoire → `/vote`.
-- Band : connexion → tableau de bord → (À découvrir → À apprendre → catalogue) ou (playlists → session → classement).
-- Risque : un spectateur qui arrive sur `/vote` sans session active. Réponse : état vide qui renvoie au répertoire et aux prochains concerts.
+**Verdict : 🟢 Fluide.** Aucune entrée de navigation de plus ; chaque nouveauté est greffée sur un écran où l'utilisateur se trouve déjà.
+
+Risques : un spectateur qui ne confirme jamais reste invisible (assumé, décision 12) ; l'annonce d'une session non affichée serait un cul-de-sac, d'où la condition « affichée sur le site ».
+
+`features/workflow.md` mis à jour.
 
 ## Notes Métriques
 
-- North Stars proposées : tunes maîtrisées (progression du répertoire) et votes par concert (participation).
-- Événements disponibles sans outil tiers : votes publics (horodatés, par session), suggestions, votes internes, journal d'activité.
-- Aucune mesure d'audience tierce en V1 : rien à consentir, rien à charger.
-- Les statistiques sont calculées par des fonctions SQL agrégées, jamais stockées.
+`data/snapshot.md` n'existe pas dans ce projet et il n'y a pas de tableau `/admin` : notes établies à partir de `/espace/statistiques`.
+
+- **Impact North Stars** : 🟡 indirect — plus de participants aux soirées grâce aux annonces.
+- **Nouveaux signaux** (tous dérivables des tables, sans outil tiers) : abonnés par état et par provenance, taux de confirmation, annonces envoyées par concert, désabonnements.
+- **Directives** : dater chaque transition (`consent_at`, `confirmed_at`, `unsubscribed_at`) et garder la session d'origine ; une ligne par envoi dans `concert_announcements`.
+- **Affichage** : totaux dans « Groupe › Abonnés » (propriétaire). Rien d'ajouté aux statistiques dans cette itération ; pas de suivi d'ouverture ni de clics (hors scope, et plus respectueux).
 
 ## Notes Juridiques
 
-**Verdict : 🟡 à sécuriser, non bloquant.** Domaines : renseignements personnels (Loi 25 au Québec), témoins, contenu soumis par le public.
+`legal/audit.md` n'existe pas dans ce projet. Cadre applicable : Canada et Québec (LCAP pour les messages électroniques commerciaux, Loi 25 pour les renseignements personnels), pas le RGPD.
 
-Directives :
-- Le témoin de participation est fonctionnel et posé à la suite d'un geste de l'utilisateur (son premier vote). Pas de bandeau requis, mais une page `/confidentialite` l'explique en clair.
-- Aucune adresse réseau stockée : seulement une empreinte HMAC qui change chaque jour, purgée après 48 h.
-- Suggestions : texte libre limité à titre et artiste, 120 caractères, jamais affiché publiquement (pas de modération publique à prévoir).
-- Courriels des membres : visibles du propriétaire seulement.
-- Coordonnées du responsable sur `/confidentialite` : à fournir par le band (variable de configuration), rien n'est inventé.
-- Les titres et noms d'artistes sont des faits, pas des œuvres reproduites. Les droits d'exécution en concert relèvent de la salle et du band (SOCAN), hors application.
+- **Domaines** : consentement, renseignements personnels, sous-traitance (Resend, hébergé hors Québec), informations légales dans les courriels.
+- **Verdict : 🟡 à sécuriser avant mise en production.**
+
+Directives obligatoires :
+- **Consentement exprès** : case non cochée par défaut ; texte nommant JamTonic, la nature des messages (annonces de concerts, nouvelles, à l'occasion un sondage) et la possibilité de se désabonner. Conserver le texte exact et la date (preuve).
+- **Chaque courriel aux abonnés** : identité de l'expéditeur, **adresse postale valide** et moyen de contact, lien de désabonnement fonctionnel. L'adresse postale n'est pas inventée : variable `EMAIL_POSTAL_ADDRESS`, sans laquelle aucun courriel ne part vers les abonnés.
+- **Désabonnement** : effet immédiat (la loi laisse 10 jours ouvrables), sans compte, lien valide sans limite de temps.
+- **Minimisation** : courriel seulement ; jamais relié à l'identifiant anonyme d'un votant.
+- **Conservation** : « en attente » purgé après 30 jours ; un désabonné garde sa ligne (pour ne pas être réinscrit par erreur) jusqu'à suppression par le propriétaire ; suppression sur demande (D3), en cascade sur l'historique d'annonces.
+- **Accès** : liste visible du seul propriétaire ; export réservé au propriétaire.
+- **Transparence** : `/confidentialite` mise à jour (ce qui est collecté, pourquoi, Resend comme fournisseur, comment se désabonner et demander l'effacement).
+- **À faire par le band, hors code** : désigner le responsable des renseignements personnels (par défaut, le propriétaire) et renseigner un courriel de contact (`NEXT_PUBLIC_CONTACT_EMAIL`). Ceci n'est pas un avis juridique.

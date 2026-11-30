@@ -25,6 +25,7 @@ export type SessionFormValues = {
   id?: string
   name: string
   venue: string
+  address: string
   starts_on: string
   starts_at: string
   listed: boolean
@@ -54,7 +55,16 @@ export function SessionForm({ session }: { session: SessionFormValues }) {
           <label className="label" htmlFor="s-venue">
             Lieu (facultatif)
           </label>
-          <input id="s-venue" name="venue" maxLength={120} defaultValue={session.venue} className="field" />
+          <input id="s-venue" name="venue" maxLength={120} defaultValue={session.venue} placeholder="Le nom de la salle" className="field" />
+        </div>
+        <div className="md:col-span-2">
+          <label className="label" htmlFor="s-address">
+            Adresse (facultatif)
+          </label>
+          <input id="s-address" name="address" maxLength={200} autoComplete="off" defaultValue={session.address} className="field" />
+          <p className="mt-1 text-xs text-muted">
+            Affichée en entier sur la page de la soirée. En résumé, on garde le nom du lieu si l’ensemble est trop long.
+          </p>
         </div>
         <div>
           <label className="label" htmlFor="s-date">

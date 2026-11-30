@@ -36,4 +36,10 @@ export const LIMITS = {
   newParticipantByNetwork: { max: 150, window: 3600 },
   suggestByNetwork: { max: 40, window: 600 },
   suggestByParticipant: { max: 5, window: 600 },
+  subscribeByNetwork: { max: 20, window: 3600 },
+  // Par courriel : personne ne peut faire pleuvoir des confirmations sur une boîte.
+  subscribeByEmail: { max: 3, window: 3600 },
+  subscriptionLinkByNetwork: { max: 60, window: 600 },
+  // Alerte du band : au plus un courriel par demi-heure, même un soir de concert.
+  suggestionAlert: { max: 1, window: 1800 },
 } as const
