@@ -4,14 +4,14 @@ import { SIGNATURE, SUBTITLE } from '@/lib/domain/copy'
 
 // Bulles discrètes : positions fixes (pas d'aléatoire, donc pas d'écart serveur/client).
 const BUBBLES = [
-  { left: '8%', size: 10, duration: 13, delay: 0, drift: 18 },
-  { left: '19%', size: 6, duration: 17, delay: 4, drift: -10 },
-  { left: '33%', size: 14, duration: 15, delay: 7, drift: 24 },
-  { left: '47%', size: 7, duration: 19, delay: 2, drift: -16 },
-  { left: '61%', size: 11, duration: 14, delay: 9, drift: 12 },
-  { left: '72%', size: 5, duration: 18, delay: 5, drift: -8 },
-  { left: '84%', size: 16, duration: 16, delay: 1, drift: 20 },
-  { left: '93%', size: 8, duration: 20, delay: 11, drift: -14 },
+  { left: '8%', size: 11, duration: 13, delay: 0, drift: 18 },
+  { left: '19%', size: 6.6, duration: 17, delay: 4, drift: -10 },
+  { left: '33%', size: 15.4, duration: 15, delay: 7, drift: 24 },
+  { left: '47%', size: 7.7, duration: 19, delay: 2, drift: -16 },
+  { left: '61%', size: 12.1, duration: 14, delay: 9, drift: 12 },
+  { left: '72%', size: 5.5, duration: 18, delay: 5, drift: -8 },
+  { left: '84%', size: 17.6, duration: 16, delay: 1, drift: 20 },
+  { left: '93%', size: 8.8, duration: 20, delay: 11, drift: -14 },
 ]
 
 /** `sessionLive` : une session est en cours. Sans elle, le bouton de vote n'est pas affiché. */

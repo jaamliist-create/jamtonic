@@ -80,7 +80,7 @@ body {
     letter-spacing: -0.01em;
   }
 
-  /* Soulignement jaune « coup de pinceau » (sous « Vous choisissez. »). */
+  /* Soulignement jaune « coup de pinceau » (sous la deuxième ligne de la signature). */
   .tonic-underline {
     position: relative;
     display: inline-block;
@@ -220,7 +220,7 @@ body {
     opacity: 0;
   }
   12% {
-    opacity: 0.55;
+    opacity: 0.6;
   }
   100% {
     transform: translate3d(var(--drift, 12px), -110vh, 0) scale(1.1);
@@ -231,8 +231,8 @@ body {
   position: absolute;
   bottom: -40px;
   border-radius: 999px;
-  border: 1.5px solid rgb(245 232 212 / 0.45);
-  background: radial-gradient(circle at 30% 28%, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.02) 55%);
+  border: 1.5px solid rgb(245 232 212 / 0.5);
+  background: radial-gradient(circle at 30% 28%, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.02) 55%);
   animation: jt-rise linear infinite;
   pointer-events: none;
 }

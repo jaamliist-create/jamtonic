@@ -1,6 +1,6 @@
 // Génère les images dérivées à partir des originaux (jamais modifiés) :
 //   assets/originals/logo-jamtonic.png -> public/brand/logo.png + icônes PWA
-//   assets/originals/hero-bar.png      -> public/brand/hero-bar.webp
+//   assets/originals/hero-bar.png      -> public/brand/hero-bar.webp (sans les bulles peintes)
 //   les deux                           -> src/app/opengraph-image.png (image de partage)
 import sharp from 'sharp'
 import { mkdir } from 'node:fs/promises'
@@ -16,9 +16,51 @@ await mkdir('public/icons', { recursive: true })
 const logo = await sharp(logoSrc).trim().resize({ width: 1200 }).png({ compressionLevel: 9 }).toBuffer()
 await sharp(logo).toFile('public/brand/logo.png')
 
+// Bulles peintes au-dessus du verre dans l'original (centre et rayon en pixels, marge comprise).
+// Elles sont effacées des images dérivées : seules les bulles animées du site restent.
+const PAINTED_BUBBLES = [
+  { x: 1406, y: 210, r: 38 },
+  { x: 1464, y: 266, r: 28 },
+  { x: 1430, y: 302, r: 16 },
+]
+
+/** Efface les bulles en prolongeant le fond flou vers l'intérieur (diffusion de Laplace). */
+async function heroWithoutBubbles() {
+  const { data, info } = await sharp(heroSrc).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+  const { width, height, channels } = info
+  const px = Float32Array.from(data)
+  const masked = []
+  for (const b of PAINTED_BUBBLES) {
+    for (let y = b.y - b.r; y <= b.y + b.r; y++) {
+      for (let x = b.x - b.r; x <= b.x + b.r; x++) {
+        if ((x - b.x) ** 2 + (y - b.y) ** 2 <= b.r ** 2) masked.push(y * width + x)
+      }
+    }
+  }
+  const cells = [...new Set(masked)]
+  for (const i of cells) for (let c = 0; c < channels; c++) px[i * channels + c] = 40
+  for (let pass = 0; pass < 800; pass++) {
+    for (const i of cells) {
+      for (let c = 0; c < channels; c++) {
+        const mean =
+          (px[(i - 1) * channels + c] +
+            px[(i + 1) * channels + c] +
+            px[(i - width) * channels + c] +
+            px[(i + width) * channels + c]) /
+          4
+        const o = i * channels + c
+        px[o] += 1.8 * (mean - px[o]) // sur-relaxation : converge bien plus vite
+      }
+    }
+  }
+  const out = Buffer.from(Uint8ClampedArray.from(px))
+  return sharp(out, { raw: { width, height, channels } }).png().toBuffer()
+}
+const hero = await heroWithoutBubbles()
+
 // Hero : même cadrage, format léger.
-await sharp(heroSrc).webp({ quality: 80 }).toFile('public/brand/hero-bar.webp')
-await sharp(heroSrc).resize({ width: 960 }).webp({ quality: 72 }).toFile('public/brand/hero-bar-960.webp')
+await sharp(hero).webp({ quality: 80 }).toFile('public/brand/hero-bar.webp')
+await sharp(hero).resize({ width: 960 }).webp({ quality: 72 }).toFile('public/brand/hero-bar-960.webp')
 
 // Icônes : logo centré sur fond bleu nuit.
 async function icon(size, ratio, file) {
@@ -39,7 +81,7 @@ const veil = await sharp({ create: { width: 1200, height: 630, channels: 4, back
   .png()
   .toBuffer()
 const ogLogo = await sharp(logo).resize({ width: 620 }).toBuffer()
-await sharp(heroSrc)
+await sharp(hero)
   .resize({ width: 1200, height: 630, fit: 'cover' })
   .composite([{ input: veil }, { input: ogLogo, gravity: 'centre' }])
   .png({ compressionLevel: 9, palette: true, quality: 90 })

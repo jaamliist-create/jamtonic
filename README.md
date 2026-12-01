@@ -1,6 +1,6 @@
 # JamTonic
 
-**On jamme. Vous choisissez.** — site public, espace privé du band et concerts interactifs.
+**Vous choisissez. On jamme.** — site public, espace privé du band et concerts interactifs.
 
 Next.js 16 (App Router) · React 19 · TypeScript strict · Tailwind CSS 4 · Supabase (PostgreSQL, Auth, RLS) · Vercel · PWA installable.
 

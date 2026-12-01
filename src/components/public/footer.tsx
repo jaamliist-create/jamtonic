@@ -47,7 +47,7 @@ export function Footer() {
         ) : null}
       </div>
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-5 gap-y-1 border-t border-line px-5 py-4 text-xs text-muted md:justify-between">
-        <p>© {new Date().getFullYear()} JamTonic · On jamme. Vous choisissez.</p>
+        <p>© {new Date().getFullYear()} JamTonic · Vous choisissez. On jamme.</p>
         <p className="flex gap-4">
           <Link href="/confidentialite" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">
             Confidentialité
