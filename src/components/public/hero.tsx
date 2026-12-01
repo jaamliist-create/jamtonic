@@ -2,16 +2,24 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { SIGNATURE, SUBTITLE } from '@/lib/domain/copy'
 
-// Bulles discrètes : positions fixes (pas d'aléatoire, donc pas d'écart serveur/client).
+// Bulles : positions fixes (pas d'aléatoire, donc pas d'écart serveur/client).
 const BUBBLES = [
-  { left: '8%', size: 11, duration: 13, delay: 0, drift: 18 },
-  { left: '19%', size: 6.6, duration: 17, delay: 4, drift: -10 },
-  { left: '33%', size: 15.4, duration: 15, delay: 7, drift: 24 },
-  { left: '47%', size: 7.7, duration: 19, delay: 2, drift: -16 },
-  { left: '61%', size: 12.1, duration: 14, delay: 9, drift: 12 },
-  { left: '72%', size: 5.5, duration: 18, delay: 5, drift: -8 },
-  { left: '84%', size: 17.6, duration: 16, delay: 1, drift: 20 },
-  { left: '93%', size: 8.8, duration: 20, delay: 11, drift: -14 },
+  { left: '4%', size: 14, duration: 16, delay: 6, drift: 14 },
+  { left: '9%', size: 22, duration: 13, delay: 0, drift: 18 },
+  { left: '15%', size: 9, duration: 18, delay: 10, drift: -12 },
+  { left: '21%', size: 12, duration: 17, delay: 4, drift: -10 },
+  { left: '28%', size: 18, duration: 20, delay: 13, drift: 16 },
+  { left: '34%', size: 28, duration: 15, delay: 7, drift: 24 },
+  { left: '41%', size: 10, duration: 14, delay: 3, drift: -18 },
+  { left: '47%', size: 15, duration: 19, delay: 2, drift: -16 },
+  { left: '54%', size: 24, duration: 21, delay: 12, drift: 10 },
+  { left: '61%', size: 20, duration: 14, delay: 9, drift: 12 },
+  { left: '67%', size: 9, duration: 16, delay: 15, drift: -14 },
+  { left: '73%', size: 13, duration: 18, delay: 5, drift: -8 },
+  { left: '79%', size: 17, duration: 22, delay: 8, drift: 22 },
+  { left: '85%', size: 30, duration: 16, delay: 1, drift: 20 },
+  { left: '90%', size: 11, duration: 15, delay: 14, drift: -10 },
+  { left: '95%', size: 16, duration: 20, delay: 11, drift: -14 },
 ]
 
 /** `sessionLive` : une session est en cours. Sans elle, le bouton de vote n'est pas affiché. */
